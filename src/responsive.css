@@ -1,0 +1,465 @@
+@media (max-height: 800px) {
+  :root {
+    --header: 54px;
+    --gap: 16px;
+  }
+  .view-switch button {
+    height: 29px;
+  }
+  .panel-toggle {
+    height: 37px;
+    width: 37px;
+  }
+  .dro {
+    top: calc(var(--gap) + 53px);
+    gap: 4px;
+    width: 92px;
+    font-size: 13px;
+  }
+  .playback {
+    min-height: 58px;
+    padding: 9px 15px;
+  }
+  .world {
+    inset: 31px 0 56px;
+  }
+  .triad {
+    bottom: calc(69px + var(--gap));
+    width: 69px;
+  }
+  .view-tools {
+    gap: 9px;
+  }
+  .tool-stack button {
+    height: 32px;
+    width: 31px;
+  }
+}
+@media (max-width: 1140px) {
+  :root {
+    --gap: 13px;
+  }
+  .dro {
+    width: 86px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .view-tools {
+    right: 9px;
+  }
+  .view-switch button {
+    font-size: 12px;
+    padding: 0 10px;
+  }
+  .view-tools button {
+    width: 30px;
+    height: 32px;
+  }
+  .triad {
+    width: 66px;
+  }
+  .app-header {
+    padding: 0 16px;
+    gap: 14px;
+  }
+  .utilities {
+    gap: 1px;
+  }
+  .identity {
+    gap: 15px;
+  }
+  .wordmark {
+    width: 77px;
+  }
+  .identity h1 {
+    font-size: 19px;
+  }
+}
+@container (max-width:565px) {
+  .file-icon {
+    display: none;
+  }
+  .playback {
+    gap: 5px;
+    padding: 9px 11px;
+  }
+  .file-button {
+    gap: 6px;
+  }
+  .file-button b {
+    font-size: 12px;
+  }
+  .file-button small {
+    font-size: 9px;
+  }
+  .timeline {
+    flex-basis: 125px;
+  }
+  .timeline > div {
+    gap: 3px;
+  }
+  .icon-btn,
+  .run-btn {
+    width: 32px;
+    height: 32px;
+  }
+  .view-switch button {
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .view-switch svg {
+    width: 14px;
+  }
+  .dro {
+    font-size: 11px;
+    width: 72px;
+  }
+  .dro b {
+    font-size: 12px;
+  }
+}
+@container (max-width:464px) {
+  .dro {
+    display: none;
+  }
+  .timeline {
+    display: none;
+  }
+  .playback {
+    gap: 6px;
+    padding: 7px 10px;
+  }
+  .playback .separator {
+    margin: 0;
+  }
+  .file-button {
+    max-width: 148px;
+  }
+  .view-switch button {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  .view-switch svg {
+    display: none;
+  }
+  .view-switch {
+    padding: 3px;
+  }
+  .file-icon {
+    display: block;
+    width: 16px;
+  }
+  .triad {
+    width: 44px;
+  }
+}
+@media (max-width: 860px) {
+  .utilities .separator,
+  .utilities .help span {
+    display: none;
+  }
+  .utilities button,
+  .speed {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 740px), (max-aspect-ratio: 11/10) {
+  :root {
+    --header: 50px;
+    --gap: 12px;
+  }
+  .app {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  main {
+    flex-direction: column;
+    flex: none;
+    min-height: calc(100dvh - var(--header));
+    gap: 3px;
+    padding-bottom: var(--gap);
+  }
+  .console-area {
+    width: clamp(0px, min(94vw, 46dvh), 738px);
+    margin-right: 0;
+  }
+  .workspace {
+    flex: 1;
+    min-height: clamp(313px, 40dvh, 660px);
+  }
+  .world {
+    inset: 37px 12px 51px;
+  }
+  .no-panel .world {
+    inset: 54px 8px 58px;
+  }
+  .app-header {
+    position: sticky;
+    top: 0;
+  }
+  .playback {
+    bottom: var(--gap);
+  }
+  .view-tools {
+    right: var(--gap);
+  }
+  .view-row {
+    top: var(--gap);
+  }
+  .view-switch button {
+    height: 28px;
+  }
+  .panel-toggle {
+    height: 36px;
+    width: 36px;
+  }
+  .triad {
+    bottom: calc(var(--gap) + 65px);
+  }
+  .tool-stack button {
+    width: 28px;
+    height: 28px;
+  }
+  .tool-stack svg {
+    width: 16px;
+  }
+  .feedback {
+    bottom: calc(61px + var(--gap));
+    font-size: 12px;
+  }
+  .stop-cover {
+    top: 59px;
+    left: var(--gap);
+    right: auto;
+  }
+}
+@media (max-width: 620px) {
+  :root {
+    --header: 46px;
+    --gap: 10px;
+  }
+  .app-header {
+    gap: 10px;
+    padding: 0 11px;
+  }
+  .wordmark {
+    width: 55px;
+  }
+  .identity h1 {
+    font-size: 17px;
+  }
+  .identity {
+    gap: 10px;
+  }
+  .identity h1 span,
+  .utilities .full-btn {
+    display: none;
+  }
+  .identity .separator {
+    height: 18px;
+  }
+  .state {
+    font-size: 10px;
+    gap: 5px;
+    padding: 5px 8px;
+  }
+  .state i {
+    width: 6px;
+    height: 6px;
+  }
+  .utilities .lucide {
+    width: 17px;
+    height: 17px;
+  }
+  .utilities .audio {
+    display: none;
+  }
+  .speed {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .view-switch button {
+    gap: 5px;
+    height: 27px;
+    font-size: 12px;
+  }
+  .playback {
+    min-height: 45px;
+    border-radius: 9px;
+  }
+  .tool-stack {
+    border-radius: 8px;
+  }
+  .view-tools {
+    gap: 6px;
+  }
+  .triad {
+    bottom: 64px;
+  }
+  .world {
+    inset: 35px 20px 48px 0;
+  }
+  .console-area {
+    width: min(94vw, max(369px, 45dvh));
+  }
+}
+@media (max-width: 380px) {
+  .identity .separator,
+  .wordmark {
+    display: none;
+  }
+  .console-area {
+    width: 95vw;
+  }
+  .file-icon {
+    display: none;
+  }
+  .view-switch button {
+    padding: 0 7px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  :root {
+    --header: 40px;
+    --gap: 8px;
+  }
+  .app {
+    height: 100dvh;
+    min-height: 320px;
+  }
+  main {
+    flex-direction: row;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+  .app-header {
+    padding: 0 11px;
+  }
+  .utilities .full-btn,
+  .utilities .separator,
+  .utilities .help span,
+  .dro,
+  .triad {
+    display: none;
+  }
+  .wordmark {
+    width: 62px;
+  }
+  .identity h1 {
+    font-size: 16px;
+  }
+  .console-area {
+    margin-right: 8px;
+    width: min(47vw, calc((100dvh - 60px) * 0.911));
+  }
+  .workspace {
+    min-height: 0;
+  }
+  .world {
+    inset: 17px 0 31px;
+  }
+  .view-switch {
+    padding: 2px;
+  }
+  .panel-toggle,
+  .tool-stack button {
+    width: 27px;
+    height: 27px;
+  }
+  .view-switch button {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  .playback {
+    min-height: 36px;
+    padding: 4px 10px;
+  }
+  .file-button small {
+    display: none;
+  }
+  .playback .separator {
+    height: 19px;
+  }
+  .run-btn,
+  .icon-btn {
+    width: 27px;
+    height: 27px;
+  }
+  .feedback {
+    bottom: 52px;
+  }
+}
+.panel-options {
+  display: flex;
+  gap: 7px;
+  pointer-events: auto;
+}
+.workspace:not(.view-machine) .world {
+  inset: 0;
+}
+.workspace:not(.view-machine) .dro {
+  background: #ffffffeb;
+  border-radius: 8px;
+  padding: 9px;
+  width: 115px;
+  left: var(--gap);
+  border: 1px solid #cdd5de;
+}
+.workspace:not(.view-machine) {
+  box-shadow: inset -1px 0 0 #c4cedb;
+}
+@media (max-width: 650px) {
+  .panel-options {
+    gap: 5px;
+  }
+  .panel-options button {
+    width: 32px;
+    height: 33px;
+  }
+}
+.workspace:not(.view-machine) .triad {
+  background: #ffffffcf;
+  border-radius: 50%;
+  padding: 4px;
+}
+.modal-keypad .functions .key[data-name='TOOL OFFSET MEASURE'] {
+  font-size: 2cqw;
+}
+@media (max-width: 600px) {
+  .guide-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+  .app-header:has(.state-estop) .state,
+  .app-header:has(.state-alarm) .state {
+    font-weight: 750;
+  }
+}
+@container (max-width:565px) {
+  .probe {
+    bottom: calc(53px + var(--gap));
+    padding: 6px 9px;
+    font-size: 11px;
+    gap: 1px;
+  }
+  .probe code {
+    font-size: 11px;
+  }
+  .measuring ~ .triad,
+  .measuring ~ .dro {
+    display: none;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .view-top .tool-stack button {
+    height: 24px;
+  }
+  .probe {
+    bottom: 48px;
+    padding: 5px 9px;
+    gap: 0;
+  }
+}

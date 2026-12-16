@@ -1,0 +1,534 @@
+.lcd {
+  width: 100%;
+  height: 100%;
+  container-type: inline-size;
+  position: relative;
+  overflow: hidden;
+  background: #e4e7ef;
+  color: #101520;
+  font-family: 'Arial', 'Noto Sans CJK JP', sans-serif;
+  font-variant-numeric: tabular-nums;
+  --bar: #252e44;
+  --blue: #1758b4;
+  --dark-blue: #173b76;
+  --light: #eff1f6;
+  --mono: 'Liberation Mono', 'Consolas', 'Courier New', monospace;
+  box-shadow: 0 0 0 1px #0a0e13;
+}
+.lcd.off {
+  background: linear-gradient(130deg, #292e32, #13161b 53%, #22252a);
+}
+.lcd .lcd-grid {
+  position: absolute;
+  inset: 0.85%;
+  display: grid;
+  font-size: 2.49cqw;
+  line-height: 1.17;
+  grid-template-columns: 40% 1fr;
+  grid-template-rows: 6% 52% 26.5% 7% 5.5%;
+  gap: 0.75% 0.73%;
+}
+.lcd .lcd-grid button {
+  display: block;
+  padding: 0;
+  font: inherit;
+  border: none;
+  background: transparent;
+  text-align: left;
+  color: inherit;
+  line-height: 1.15;
+}
+.lcd .lcd-grid button:not(:disabled):hover {
+  filter: brightness(1.16);
+  box-shadow: inset 0 0 0 0.3cqw #2a90ed;
+}
+.lcd .lcd-grid button:disabled {
+  cursor: default;
+}
+.lcd-status,
+.input-row,
+.lcd-icons,
+.lcd-data > div,
+.display-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.lcd-status {
+  border: 0.2cqw solid #a7afc5;
+  background: linear-gradient(#fff, #d7ddeb);
+  padding: 0 0.81cqw;
+  font-size: 2.44cqw;
+  letter-spacing: -0.036em;
+}
+.lcd-status > div {
+  display: flex;
+  gap: 0.7cqw;
+}
+.lcd-status svg,
+.lcd-expand svg {
+  width: 2.75cqw;
+  height: 2.75cqw;
+  vertical-align: middle;
+}
+.lcd .lcd-grid .lcd-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 4.08cqw;
+  width: 100%;
+  text-align: center;
+  color: white;
+  background: linear-gradient(#354463, var(--bar));
+  font-weight: 650;
+  font-size: 2.48cqw;
+  border-radius: 0.79cqw 0.79cqw 0 0;
+  white-space: nowrap;
+  overflow: hidden;
+  letter-spacing: -0.012em;
+}
+.lcd .lcd-grid .lcd-bar.blue {
+  background: linear-gradient(#2b75ce, #114fa7);
+}
+.lcd .lcd-grid .display-header .lcd-bar {
+  height: 100%;
+}
+.display-header {
+  position: relative;
+}
+.lcd .lcd-grid .lcd-expand {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: 5.4cqw;
+  text-align: center;
+  color: white;
+  background: #ffffff12;
+}
+.pane {
+  border-radius: 0.88cqw;
+  box-shadow: inset 0 0 0 0.19cqw #a2aabe;
+  background: var(--light);
+  overflow: hidden;
+}
+.lcd-program {
+  background: white;
+}
+.lcd .lcd-grid .lcd-program .lcd-bar {
+  justify-content: space-between;
+  padding: 0 0.95cqw;
+}
+.lcd-program .lcd-bar span {
+  max-width: 65%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.lcd-program .source {
+  height: calc(100% - 4.08cqw);
+  position: relative;
+  padding: 0.52cqw 1.2cqw 0.4cqw 0.35cqw;
+  overflow: hidden;
+}
+.lcd .lcd-grid .block-line {
+  width: 100%;
+  white-space: pre;
+  line-height: 1.04;
+  height: 7.68%;
+  padding: 0 0.58cqw;
+  font: 600 2.58cqw/1 var(--mono);
+  overflow: hidden;
+  text-overflow: clip;
+  letter-spacing: -0.06em;
+}
+.lcd .lcd-grid .block-line.comment {
+  color: #294d79;
+}
+.lcd .lcd-grid .block-line.selected {
+  background: #ffdf65;
+  color: #10141c;
+}
+.lcd-scroll {
+  position: absolute;
+  right: 0.27cqw;
+  width: 0.85cqw;
+  border-radius: 1cqw;
+  background: #7a93c0;
+}
+.mdi-hint {
+  position: absolute;
+  top: 28%;
+  padding: 1.2cqw;
+  color: #54677e;
+  font-size: 2.05cqw;
+  line-height: 1.65;
+}
+.display-content {
+  position: relative;
+  background: #fff;
+  overflow: hidden;
+  border: 0.16cqw solid #abb4c3;
+}
+.display-content.program {
+  background: transparent;
+  border: 0;
+}
+.program-info {
+  display: grid;
+  gap: 1.2%;
+  height: 100%;
+  grid-template-columns: 48.7% 31.4% 17.5%;
+  grid-template-rows: 80% 1fr;
+}
+.code-list {
+  display: grid;
+  align-content: space-evenly;
+  padding: 0 1.13cqw;
+  height: calc(100% - 4cqw);
+}
+.code-list > div {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  gap: 1.2cqw;
+  font-size: 2.25cqw;
+}
+.code-list > div:last-child {
+  border-top: 0.19cqw solid #aeb8c8;
+  padding-top: 0.7cqw;
+}
+.code-list > div b {
+  font: 700 2.53cqw/1.1 var(--mono);
+  color: #182541;
+}
+.active-tool section {
+  position: relative;
+  padding: 1.5cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 1.11cqw;
+  font-size: 2.43cqw;
+  height: calc(100% - 4.08cqw);
+}
+.tool-illustration {
+  position: absolute;
+  right: 1.05cqw;
+  bottom: 1cqw;
+  width: 3.7cqw;
+}
+.lcd .lcd-grid .coolant .lcd-bar {
+  font-size: 2.23cqw;
+}
+.coolant {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  gap: 1cqw;
+}
+.coolant b,
+.coolant small {
+  font-size: 2.15cqw;
+}
+.gauge {
+  width: 49%;
+  flex: 1;
+  margin: 0 auto 1.4cqw;
+  display: flex;
+  align-items: flex-end;
+  background: white;
+  border: 0.18cqw solid #818da2;
+}
+.gauge > div {
+  width: 100%;
+  height: 85%;
+  background: linear-gradient(90deg, #24a84b, #6fe583 58%, #36b74b);
+  border-top: 0.4cqw solid #247b3c;
+}
+.info-spacer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  grid-column: 1/-1;
+  font-size: 2.35cqw;
+  padding: 0 0.5cqw;
+  color: #33435d;
+}
+.lcd kbd {
+  font: 700 2.18cqw Arial;
+  color: var(--dark-blue);
+  background: #c6d6ef;
+  padding: 0.2cqw 0.9cqw;
+  border-radius: 0.55cqw;
+  border: 0.18cqw solid #728cae;
+}
+.monitor {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: 34% 41% 1fr;
+  gap: 0.69%;
+}
+.lcd-data {
+  padding: 0.7cqw 1.18cqw;
+  font-size: 2.23cqw;
+  line-height: 1.39;
+}
+.lcd-data b {
+  font-family: var(--mono);
+  letter-spacing: -0.045em;
+}
+.monitor .lcd-data {
+  font-size: 2.13cqw;
+  padding: 0.75cqw 1cqw 0.48cqw;
+  line-height: 1.35;
+}
+.ratios {
+  font-size: 2.12cqw;
+  display: flex;
+  justify-content: space-between;
+  margin: 0 1cqw 0.92cqw;
+  font-weight: 600;
+}
+.load {
+  position: relative;
+  width: 91%;
+  height: 1.5cqw;
+  margin: auto;
+  background: linear-gradient(90deg, #38c25e, #97da5e 48%, #f9d843 75%, #ed462e 97%);
+  border: 0.12cqw solid #b8c1b3;
+}
+.load i {
+  position: absolute;
+  top: -33%;
+  height: 166%;
+  width: 0.62cqw;
+  background: #223556;
+  box-shadow: 0 0 0 0.1cqw white;
+}
+.readout-axes {
+  padding: 1.05cqw 1.3cqw;
+}
+.readout-axes > div {
+  display: grid;
+  grid-template-columns: 9% 49% 1fr;
+  align-items: center;
+  gap: 1%;
+  height: 3.77cqw;
+  font: 700 3.19cqw/1.18 var(--mono);
+}
+.readout-axes b {
+  text-align: right;
+  padding-right: 1.2cqw;
+}
+.readout-axes .load {
+  height: 1.36cqw;
+}
+.lcd-icons {
+  grid-column: 1/-1;
+  background: var(--bar);
+  padding: 0 1cqw;
+  gap: 2.34cqw;
+  color: white;
+  font-size: 2.15cqw;
+}
+.lcd-icons span {
+  display: flex;
+  align-items: center;
+  gap: 0.69cqw;
+  white-space: nowrap;
+}
+.lcd-icons .right {
+  margin-left: auto;
+}
+.lcd-icons svg {
+  width: 3.65cqw;
+  height: 3.65cqw;
+  border-radius: 50%;
+  padding: 0.55cqw;
+  background: #f7f9ff;
+  color: #24477c;
+  stroke-width: 2.3;
+}
+.input-row {
+  grid-column: 1/-1;
+  gap: 0.7cqw;
+  font-size: 2.22cqw;
+}
+.lcd .lcd-grid .input-strip,
+.input-row > div {
+  display: flex;
+  align-items: center;
+  gap: 0.4cqw;
+  white-space: nowrap;
+  overflow: hidden;
+  height: 100%;
+  background: white;
+  border: 0.15cqw solid #aab6c0;
+  flex: 1;
+  padding: 0 0.63cqw;
+}
+.lcd .lcd-grid .input-strip {
+  background: linear-gradient(#9adcf4, #69c2e9);
+  width: 40%;
+  flex: none;
+  justify-content: flex-start;
+}
+.input-strip i {
+  height: 75%;
+  width: 0.38cqw;
+  background: #102437;
+}
+.input-strip b {
+  font: 700 2.4cqw var(--mono);
+  overflow: hidden;
+  white-space: pre;
+}
+.input-row .fault {
+  color: white;
+  background: #c92732;
+}
+.alarm-overlay {
+  position: absolute;
+  inset: 26% 5% auto;
+  display: grid;
+  gap: 1.69cqw;
+  background: #ae1b28;
+  border: 0.45cqw solid white;
+  color: white;
+  padding: 4cqw;
+  text-align: center;
+  box-shadow: 0 1cqw 2cqw #0008;
+}
+.alarm-overlay b {
+  font-size: 4.3cqw;
+}
+.lcd-tabs {
+  display: flex;
+  gap: 0.4cqw;
+  background: #d6ddec;
+  align-items: stretch;
+  height: 4.56cqw;
+}
+.lcd .lcd-grid .lcd-tabs button {
+  flex: auto;
+  text-align: center;
+  font-size: 2.14cqw;
+  font-weight: 650;
+  background: #ecf0f7;
+}
+.lcd .lcd-grid button.here {
+  background: #1758b4;
+  color: white;
+}
+.position-title {
+  padding: 1.2cqw 2.2cqw;
+  display: flex;
+  justify-content: space-between;
+  color: #3b4757;
+  font-size: 2.3cqw;
+}
+.lcd .lcd-grid .axis-read {
+  font: 700 5.2cqw/1.4 var(--mono);
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 3.7cqw;
+}
+.lcd .lcd-grid .axis-read.here,
+.offsets .row-current {
+  background: #dceafa;
+  color: #142c50;
+}
+.offsets {
+  border-collapse: collapse;
+  width: 100%;
+  font: 600 2.03cqw/1 var(--mono);
+  letter-spacing: -0.03em;
+}
+.offsets th,
+.offsets td {
+  padding: 0;
+  height: 2.54cqw;
+  border: 0.15cqw solid #b6c0ce;
+}
+.offsets th {
+  font-family: Arial;
+  font-size: 1.96cqw;
+  color: #283a51;
+  background: #ecf0f8;
+}
+.lcd .lcd-grid .offsets button {
+  width: 100%;
+  height: 100%;
+  text-align: right;
+  padding: 0 0.3cqw;
+  line-height: 1;
+}
+.offset-foot {
+  font-size: 1.92cqw;
+  padding: 0.38cqw;
+}
+.offset-foot kbd {
+  font-size: 1.86cqw;
+}
+.modal-codes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 1cqw 0.96cqw;
+  font: 2.29cqw/1.4 var(--mono);
+  color: #184587;
+  gap: 0.68cqw;
+}
+.current .lcd-data,
+.diagnostic .lcd-data {
+  font-size: 2.55cqw;
+  line-height: 1.38;
+  padding: 0.72cqw 2.2cqw;
+}
+.lcd .lcd-grid .list-line {
+  display: block;
+  font-size: 2.66cqw;
+  padding: 0.48cqw 1.1cqw;
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lcd .lcd-grid .lcd-link {
+  padding: 0.7cqw 1cqw;
+  background: #d7e6fa;
+  font-weight: 700;
+  font-size: 2.4cqw;
+  margin: 0.5cqw auto;
+}
+.lcd .lcd-grid .setting .list-line {
+  padding: 1.39cqw 2cqw;
+  display: flex;
+  justify-content: space-between;
+}
+.alarm-page {
+  font-size: 2.45cqw;
+}
+.alarm-page strong {
+  display: block;
+  padding: 1cqw;
+  color: #bd2031;
+}
+.alarm-page > div {
+  border-bottom: 0.18cqw solid #b9c3d1;
+  padding: 0.7cqw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.graphics-view {
+  height: 100%;
+  text-align: center;
+}
+.graphics-view svg {
+  display: block;
+  height: 88%;
+  width: 100%;
+}
+.graphics-view b {
+  font-size: 2.25cqw;
+}
