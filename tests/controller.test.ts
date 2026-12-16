@@ -165,12 +165,11 @@ test('Rapid and spindle-off material entry trip an alarm with no stock change', 
   }
 })
 test('The pocket floor has no islands, and the four corner holes have drill points', async () => {
-  const { COLS, HALF_X, HALF_Y, PITCH } = await import('../src/cnc/stock')
+  const { PITCH } = await import('../src/cnc/stock')
   const sim = new Controller()
   sim.start(example())
   finish(sim)
-  const height = (x: number, y: number) =>
-    sim.stock.heights[((y + HALF_Y) / PITCH) * COLS + (x + HALF_X) / PITCH]
+  const height = (x: number, y: number) => sim.stock.sample(x, y)!.z
   for (let y = -23.5; y <= 23.5; y += PITCH)
     for (let x = -55.5; x <= 55.5; x += PITCH) {
       if (Math.hypot(Math.max(0, Math.abs(x) - 38), Math.max(0, Math.abs(y) - 6)) < 17.7)

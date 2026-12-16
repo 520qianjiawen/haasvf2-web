@@ -1,5 +1,5 @@
 import { Controller } from '../cnc/controller'
-import { AXES, STOCK, TOOLS, VF2, clamp, toolLength, type Axis, type ToolOffset } from '../cnc/machine'
+import { AXES, VF2, clamp, toolLength, type Axis, type ToolOffset } from '../cnc/machine'
 import { MAX_CHARS, planProgram, type Plan } from '../cnc/planner'
 import type { NCProgram } from '../cnc/programs'
 import type { Dialog, Display, Mode, View } from '../cnc/types'
@@ -257,7 +257,7 @@ export class Pendant extends Controller {
       const work = this.offsetTab === 'work'
       if (horizontal) this.column = next(this.column, work ? 2 : 3)
       else this.row = next(this.row, work ? 5 : 19)
-    } else if (this.display === 'setting') this.settingIndex = next(this.settingIndex, 4)
+    } else if (this.display === 'setting') this.settingIndex = next(this.settingIndex, 3)
     else if (this.display === 'position') {
       if (horizontal) this.posTab = next(this.posTab, 3)
       else this.axis = AXES[next(AXES.indexOf(this.axis), 2)]
@@ -317,7 +317,6 @@ export class Pendant extends Controller {
     if (i === 1) this.showPath = !this.showPath
     if (i === 2) this.light = !this.light
     if (i === 3) this.sound = !this.sound
-    if (i === 4 && !this.locked) this.open('reset')
     this.changed()
   }
   cycle() {
@@ -332,22 +331,6 @@ export class Pendant extends Controller {
   }
   get canRestore() {
     return this.powered && !this.active && !this.emergency && !this.alarm
-  }
-  get toolInBlank() {
-    const { x, y, z } = this.physical
-    const r = (TOOLS[this.modal.tool - 1]?.diameter ?? 64) / 2
-    return (
-      z < -1e-6 &&
-      Math.hypot(Math.max(0, Math.abs(x) - STOCK.width / 2), Math.max(0, Math.abs(y) - STOCK.depth / 2)) < r
-    )
-  }
-  replaceStock() {
-    if (!this.canRestore) return
-    if (this.toolInBlank) return this.inform('工具が素材の内側です。設定から初期状態に戻せます')
-    this.reset()
-    this.stock.reset()
-    this.close()
-    this.inform('ワークを交換しました')
   }
   restore() {
     if (!this.canRestore || !this.restoreSetup()) return
@@ -399,6 +382,8 @@ export class Pendant extends Controller {
         this.input = ''
       return
     }
+    if (this.viseOpen && ['TOOL RELEASE', 'JOG LOCK', 'CHIP FWD', 'CHIP REV'].includes(key))
+      return this.inform('「段取り」でバイスを閉じてください')
     if (key === 'TOOL RELEASE') {
       if (this.active || this.rpm || !this.ok || !['MDI', 'JOG', 'ZERO'].includes(this.mode))
         return this.inform('MDI / JOG / ZERO で主軸を停止してください')

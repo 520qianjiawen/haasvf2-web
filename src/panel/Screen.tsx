@@ -435,11 +435,22 @@ function Traces({ plan }: { plan: Plan }) {
 function Graphics({ s }: Props) {
   const p = s.isGraphics ? tip(s.graphicsPos, s.block?.modal.tool ?? s.modal.tool) : point()
   const preview = s.preview
+  const { halfX, halfY, blank } = s.stock
+  const w = Math.max(100, halfX + 20)
+  const h = Math.max(67, halfY + 17)
   return (
     <div className="graphics-view">
-      <svg viewBox="-100 -67 200 134">
-        <rect x="-80" y="-50" width="160" height="100" fill="#eef3f7" stroke="#9eacba" strokeWidth=".7" />
-        <path d="M-100 0H100 M0 -70V70" stroke="#a2afbc" strokeDasharray="1 1" strokeWidth=".6" />
+      <svg viewBox={[-w, -h, 2 * w, 2 * h].join(' ')}>
+        <rect
+          x={-halfX}
+          y={-halfY}
+          width={blank.width}
+          height={blank.depth}
+          fill="#eef3f7"
+          stroke="#9eacba"
+          strokeWidth=".7"
+        />
+        <path d={`M${-w} 0H${w} M0 ${-h}V${h}`} stroke="#a2afbc" strokeDasharray="1 1" strokeWidth=".6" />
         {preview && <Traces plan={preview} />}
         {s.isGraphics && <circle cx={p.x} cy={-p.y} r="3" fill="#db3040" />}
       </svg>
@@ -515,21 +526,19 @@ function PaneContent({ s }: Props) {
   if (s.display === 'setting')
     return (
       <>
-        {['加工時に工具へズーム', '工具経路を表示', '機内照明', '操作音と主軸音', 'ワークを交換'].map(
-          (title, i) => (
-            <button
-              key={title}
-              className={'list-line' + (i === s.settingIndex ? ' here' : '')}
-              onClick={() => {
-                s.settingIndex = i
-                s.toggleSetting(i)
-              }}
-            >
-              {title}
-              <b>{i === 4 ? '›' : [s.autoCamera, s.showPath, s.light, s.sound][i] ? 'ON' : 'OFF'}</b>
-            </button>
-          ),
-        )}
+        {['加工時に工具へズーム', '工具経路を表示', '機内照明', '操作音と主軸音'].map((title, i) => (
+          <button
+            key={title}
+            className={'list-line' + (i === s.settingIndex ? ' here' : '')}
+            onClick={() => {
+              s.settingIndex = i
+              s.toggleSetting(i)
+            }}
+          >
+            {title}
+            <b>{[s.autoCamera, s.showPath, s.light, s.sound][i] ? 'ON' : 'OFF'}</b>
+          </button>
+        ))}
       </>
     )
   return (

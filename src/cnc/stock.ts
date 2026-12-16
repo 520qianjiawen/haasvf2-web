@@ -1,16 +1,64 @@
-import { AXES, STOCK, TOOLS, clamp, point, type Point } from './machine'
+import {
+  AXES,
+  DEFAULT_BLANK,
+  MATERIALS,
+  TOOLS,
+  VISE,
+  clamp,
+  point,
+  stockOrigin,
+  tip,
+  type Blank,
+  type Point,
+} from './machine'
 
-// A fixed XY height field in stock coordinates. The renderer uses these heights too.
+// These are limits of this virtual vise and height field, in millimetres.
+export const DIMENSIONS = [
+  { key: 'width', axis: 'X', label: '幅', min: 40, max: 240 },
+  { key: 'depth', axis: 'Y', label: '奥行', min: 30, max: 140 },
+  { key: 'height', axis: 'Z', label: '厚さ', min: 20, max: 80 },
+] as const
+export function blankError(blank: Blank) {
+  for (const { key, axis, min, max } of DIMENSIONS) {
+    const n = blank[key]
+    if (!Number.isFinite(n) || n < min || n > max || !Number.isInteger(n * 10))
+      return axis + ' は ' + min + '〜' + max + ' mm の範囲で、小数第1位まで入力してください。'
+  }
+  if (!Object.hasOwn(MATERIALS, blank.material)) return '材質を選んでください。'
+  return ''
+}
+
+// Check the current part, the proposed blank and the space swept by the
+// jaws. No register values enter this test, even with G49 in effect.
+export function setupCollision(machine: Point, tool: number, current: Blank, next: Blank = current) {
+  const r = (TOOLS[tool - 1]?.diameter ?? 64) / 2
+  const { x, y, z } = tip(machine, tool, stockOrigin(current))
+  const overlaps = (b: Blank) =>
+    z <= b.height - current.height + EPS &&
+    Math.hypot(Math.max(0, Math.abs(x) - b.width / 2), Math.max(0, Math.abs(y) - b.depth / 2)) <= r
+  if (overlaps(current)) return '工具が現在のワークに重なっています。'
+  if (overlaps(next)) return '工具が新しいワークに重なります。'
+  const near = Math.min(current.depth, next.depth) / 2
+  const far = Math.max(current.depth, next.depth) / 2 + VISE.jawDepth + VISE.gap
+  if (
+    z <= VISE.grip - current.height + EPS &&
+    Math.abs(x) <= VISE.jawWidth / 2 + r &&
+    Math.abs(y) >= near - r &&
+    Math.abs(y) <= far + r
+  )
+    return '工具がバイスの移動範囲にあります。'
+  return ''
+}
+
+// At most 0.25 mm between samples. Both edges and the center are always sampled.
 export const PITCH = 0.25
-export const COLS = STOCK.width / PITCH + 1
-export const ROWS = STOCK.depth / PITCH + 1
-export const HALF_X = STOCK.width / 2
-export const HALF_Y = STOCK.depth / 2
 const DRILL_SLOPE = Math.tan((31 * Math.PI) / 180)
 const EPS = 1e-8
 
 // The vise and table are conservative boxes in the virtual setup, not CAD collision bodies.
-function fixtureLimit(a: Point, b: Point, r: number) {
+function fixtureLimit(a: Point, b: Point, r: number, stock: Stock) {
+  const jaw = stock.halfY,
+    z = VISE.grip - stock.blank.height
   function box(x: number, y0: number, y1: number, z: number) {
     const lo = point(-x - r, y0 - r, -Infinity),
       hi = point(x + r, y1 + r, z)
@@ -31,42 +79,61 @@ function fixtureLimit(a: Point, b: Point, r: number) {
     return enter
   }
   return Math.min(
-    box(457, -184, 184, -STOCK.top),
-    box(100, -164, 164, -STOCK.height),
-    box(94, -HALF_Y - 24, -HALF_Y, -14),
-    box(94, HALF_Y, HALF_Y + 24, -14),
+    box(457, -184, 184, -stock.top),
+    box(100, -164, 164, -stock.blank.height),
+    box(VISE.jawWidth / 2, -jaw - VISE.jawDepth, -jaw, z),
+    box(VISE.jawWidth / 2, jaw, jaw + VISE.jawDepth, z),
   )
 }
 
 export class Stock {
-  heights = new Float32Array(COLS * ROWS)
+  readonly blank: Blank
+  readonly origin: Point
+  readonly top: number
+  readonly halfX: number
+  readonly halfY: number
+  readonly cols: number
+  readonly rows: number
+  readonly pitchX: number
+  readonly pitchY: number
+  readonly heights: Float32Array
   removed = 0
   revision = 0
-  generation = 0
   cutting = false
-  dirty = { left: 0, right: COLS - 1, bottom: 0, top: ROWS - 1 }
+  dirty: { left: number; right: number; bottom: number; top: number }
 
-  reset() {
-    this.heights.fill(0)
-    this.removed = 0
-    this.cutting = false
-    this.dirty = { left: 0, right: COLS - 1, bottom: 0, top: ROWS - 1 }
-    this.revision++
-    this.generation++
+  constructor(
+    blank: Blank = DEFAULT_BLANK,
+    readonly generation = 0,
+  ) {
+    const error = blankError(blank)
+    if (error) throw new RangeError(error)
+    this.blank = { ...blank }
+    this.origin = stockOrigin(blank)
+    this.top = VISE.bed + blank.height
+    this.halfX = blank.width / 2
+    this.halfY = blank.depth / 2
+    this.cols = 2 * Math.ceil(this.halfX / PITCH) + 1
+    this.rows = 2 * Math.ceil(this.halfY / PITCH) + 1
+    this.pitchX = blank.width / (this.cols - 1)
+    this.pitchY = blank.depth / (this.rows - 1)
+    this.heights = new Float32Array(this.cols * this.rows)
+    this.dirty = { left: 0, right: this.cols - 1, bottom: 0, top: this.rows - 1 }
   }
 
   consumeDirty() {
     const region = this.dirty
-    this.dirty = { left: COLS - 1, right: 0, bottom: ROWS - 1, top: 0 }
+    this.dirty = { left: this.cols - 1, right: 0, bottom: this.rows - 1, top: 0 }
     return region
   }
   // Snap to a real height sample, not the shading or a triangle joining
   // neighboring heights at a steep edge. Origin is the original top center.
   sample(x: number, y: number) {
-    if (!Number.isFinite(x + y) || Math.abs(x) > HALF_X + EPS || Math.abs(y) > HALF_Y + EPS) return
-    const col = Math.round((x + HALF_X) / PITCH),
-      row = Math.round((y + HALF_Y) / PITCH)
-    return point(col * PITCH - HALF_X, row * PITCH - HALF_Y, this.heights[row * COLS + col])
+    const { halfX, halfY, cols, pitchX, pitchY } = this
+    if (!Number.isFinite(x + y) || Math.abs(x) > halfX + EPS || Math.abs(y) > halfY + EPS) return
+    const col = Math.round((x + halfX) / pitchX),
+      row = Math.round((y + halfY) / pitchY)
+    return point(col * pitchX - halfX, row * pitchY - halfY, this.heights[row * cols + col])
   }
 
   // Intersect the entire swept tool with each sample, independently of render
@@ -84,18 +151,19 @@ export class Stock {
       len = Math.sqrt(len2)
     if (len2 < EPS && dz > 0) return
     const slope = len > 0 ? dz / len : 0
-    const fixture = fixtureLimit(from, to, r)
+    const { halfX, halfY, cols, rows, pitchX, pitchY } = this
+    const fixture = fixtureLimit(from, to, r, this)
     const endX = from.x + dx * fixture,
       endY = from.y + dy * fixture
-    const left = Math.max(0, Math.ceil((Math.min(from.x, endX) + HALF_X - r - EPS) / PITCH))
-    const right = Math.min(COLS - 1, Math.floor((Math.max(from.x, endX) + HALF_X + r + EPS) / PITCH))
-    const bottom = Math.max(0, Math.ceil((Math.min(from.y, endY) + HALF_Y - r - EPS) / PITCH))
-    const top = Math.min(ROWS - 1, Math.floor((Math.max(from.y, endY) + HALF_Y + r + EPS) / PITCH))
+    const left = Math.max(0, Math.ceil((Math.min(from.x, endX) + halfX - r - EPS) / pitchX))
+    const right = Math.min(cols - 1, Math.floor((Math.max(from.x, endX) + halfX + r + EPS) / pitchX))
+    const bottom = Math.max(0, Math.ceil((Math.min(from.y, endY) + halfY - r - EPS) / pitchY))
+    const top = Math.min(rows - 1, Math.floor((Math.max(from.y, endY) + halfY + r + EPS) / pitchY))
     let contact = 1
     for (let row = bottom; row <= top; row++) {
-      const y = row * PITCH - HALF_Y - from.y
+      const y = row * pitchY - halfY - from.y
       for (let col = left; col <= right; col++) {
-        const x = col * PITCH - HALF_X - from.x
+        const x = col * pitchX - halfX - from.x
         const projected = len2 > EPS ? (x * dx + y * dy) / len2 : 0
         const normal2 = Math.max(0, (x - dx * projected) ** 2 + (y - dy * projected) ** 2)
         if (normal2 > r * r + EPS) continue
@@ -117,7 +185,9 @@ export class Stock {
         let depth = from.z + dz * t
         if (cutter?.kind === 'Drill') depth += Math.sqrt(d2) * DRILL_SLOPE
         if (cutter?.kind === 'Ball Mill') depth += r - Math.sqrt(Math.max(0, r * r - d2))
-        const i = row * COLS + col
+        // A wide part may overhang the vise. No material exists below its base.
+        depth = Math.fround(Math.max(-this.blank.height, depth))
+        const i = row * cols + col
         const previous = this.heights[i]
         if (previous - depth < 1e-6) continue
         if (!cuttingAllowed || !cutter) {
@@ -128,7 +198,12 @@ export class Stock {
           continue
         }
         this.heights[i] = depth
-        this.removed += (previous - this.heights[i]) * PITCH * PITCH
+        const area =
+          pitchX *
+          pitchY *
+          (col === 0 || col === cols - 1 ? 0.5 : 1) *
+          (row === 0 || row === rows - 1 ? 0.5 : 1)
+        this.removed += (previous - this.heights[i]) * area
         this.cutting = true
       }
     }

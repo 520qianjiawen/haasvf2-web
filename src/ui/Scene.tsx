@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   Box,
+  Cuboid,
+  LockKeyholeOpen,
   Keyboard,
   Scan,
   Crosshair,
@@ -146,7 +148,8 @@ export function Scene({ s }: Props) {
       prev = now
       if (!document.hidden) {
         s.tick(dt)
-        if (!s.dialog || s.running || s.jogDir) world.current?.frame(dt)
+        if (!s.dialog || (s.dialog === 'setup' && !s.active && !s.rpm) || s.running || s.jogDir)
+          world.current?.frame(dt)
       }
       id = requestAnimationFrame(frame)
     }
@@ -168,7 +171,7 @@ export function Scene({ s }: Props) {
   }, [s.viewId, s.view, s])
   useEffect(() => {
     measure(null)
-  }, [s.view, s.running, s.jogDir, s.stock.generation, s.stock.revision])
+  }, [s.view, s.running, s.jogDir, s.stock.generation, s.stock.revision, s.viseOpen])
   useEffect(() => {
     world.current?.measure(points)
   }, [points])
@@ -198,6 +201,15 @@ export function Scene({ s }: Props) {
             </button>
           ))}
         </div>
+        <button
+          className={'soft setup-button' + (s.viseOpen ? ' vise-open' : '')}
+          title="ワークの交換・バイスの開閉"
+          aria-haspopup="dialog"
+          onClick={() => s.open('setup')}
+        >
+          {s.viseOpen ? <LockKeyholeOpen size={17} /> : <Cuboid size={18} />}
+          段取り
+        </button>
         <div className="panel-options">
           <button
             title="キーを拡大"

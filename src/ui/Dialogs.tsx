@@ -17,7 +17,8 @@ import { KeypadView } from '../panel/Controls'
 import { Screen } from '../panel/Screen'
 import { programTitle } from '../cnc/programs'
 import { MAX_CHARS, planProgram, ProgramError } from '../cnc/planner'
-import { clock, fmt } from '../cnc/machine'
+import { clock } from '../cnc/machine'
+import { Setup } from './Setup'
 import './dialogs.css'
 
 type Props = { s: Pendant }
@@ -243,27 +244,8 @@ function Settings({ s }: Props) {
           </button>
         ))}
       </div>
-      <div className="material-readout">
-        <b>ワーク　160 × 100 × 32 mm</b>
-        <span>除去体積　{fmt(s.stock.removed / 1000, 2)} cm³</span>
-        <button
-          className="secondary"
-          disabled={!s.canRestore || s.toolInBlank}
-          onClick={() => s.open('reset')}
-        >
-          <RotateCcw />
-          ワークを交換
-        </button>
-      </div>
-      {!s.canRestore ? (
-        <p className="message-note">機械を復帰して RESET を押すと、ワーク交換と初期化ができます。</p>
-      ) : (
-        s.toolInBlank && (
-          <p className="message-note">
-            工具が新しい素材と重なるため、交換するには工具を上げるか、初期状態に戻してください。
-          </p>
-        )
-      )}
+      <p className="modal-intro">ワークの交換とバイスの開閉は、3D 画面の「段取り」から行えます。</p>
+      {!s.canRestore && <p className="message-note">機械を復帰して RESET を押すと初期化できます。</p>}
       <button className="secondary" disabled={!s.canRestore} onClick={() => s.open('restore')}>
         <RotateCcw />
         機械とワークを初期状態に戻す
@@ -287,13 +269,14 @@ const instructions = [
         'FEED HOLD で送りを止めます。主軸は回転を続け、CYCLE START で再開します。RESET は実行を中止します。',
       ],
       ['非常停止', '赤い非常停止ボタンを押すと主軸も止まります。再度押して解除し、RESET で復帰します。'],
+      ['観察', 'ドラッグで回転、右ドラッグで平行移動、ホイールでズーム。視点ボタンで構図を戻せます。'],
       [
-        '観察',
-        'ドラッグで回転、右ドラッグで平行移動、ホイールでズーム。視点ボタンで構図を戻せます。設定から材料を交換できます。',
+        '段取り',
+        '3D 画面の「段取り」で寸法と材質を選び、「バイスを開く」→「交換して固定」の順に押します。加工結果を残して締め直す場合は「バイスを閉じる」を押します。原点や工具補正は変わりません。',
       ],
       [
         '加工面の測定',
-        '停止中に上面の定規ボタンを押し、ワーク上で2点を選択。元の素材上面中心を基準に、0.25 mm ごとの格子から座標と深さを読みます。',
+        '停止中に上面の定規ボタンを押し、ワーク上で2点を選択。元の素材上面中心を基準に、最大 0.25 mm 間隔の格子から座標と深さを読みます。',
       ],
       ['電源再投入', 'POWER OFF → POWER ON の後はドアを閉じ、POWER UP で全軸を原点に戻します。'],
       [
@@ -432,13 +415,10 @@ function Confirm({ s }: Props) {
     restore = s.dialog === 'restore'
   const name = s.mode === 'MDI' ? 'MDI' : s.library[s.listIndex]?.name
   const message = restore
-    ? '軸位置、工具、補正値、加工数と材料を初期状態に戻します。選択中のプログラム、保存済みファイル、MDI の内容は保持します。'
+    ? '軸位置、工具、補正値、加工数、バイスと材料を初期状態に戻します。選択中のプログラム、保存済みファイル、MDI の内容は保持します。'
     : release
       ? '主軸から T' + s.modal.tool + ' を取り外しますか？'
-      : erase
-        ? name + ' を消去しますか？'
-        : 'これまでの切削結果を消去し、新しい材料に交換しますか？ 軸位置と補正値は維持します。'
-  const cannotReplace = s.dialog === 'reset' && (!s.canRestore || s.toolInBlank)
+      : name + ' を消去しますか？'
   const execute = () => {
     if (restore) return s.restore()
     if (erase) return s.erase()
@@ -446,24 +426,17 @@ function Confirm({ s }: Props) {
       s.modal.tool = 0
       s.modal.h = 0
       s.close()
-    } else s.replaceStock()
+    }
   }
   return (
     <>
       <p className="confirm-message">{message}</p>
-      {cannotReplace && (
-        <p className="message-note">
-          {s.canRestore
-            ? '工具が素材の内側です。設定から初期状態に戻せます。'
-            : '機械を復帰して RESET を押してください。'}
-        </p>
-      )}
       <div className="dialog-actions">
         <button className="secondary" onClick={() => s.close()}>
           キャンセル
         </button>
-        <button className="primary" disabled={cannotReplace} onClick={execute}>
-          {restore ? '初期状態に戻す' : release ? '取り外す' : erase ? '消去する' : '交換する'}
+        <button className="primary" disabled={restore && !s.canRestore} onClick={execute}>
+          {restore ? '初期状態に戻す' : release ? '取り外す' : '消去する'}
         </button>
       </div>
     </>
@@ -476,7 +449,7 @@ const titles = {
   programs: 'プログラム',
   settings: '設定',
   help: '操作ガイド',
-  reset: 'ワークの交換',
+  setup: '段取り',
   restore: '機械とワークの初期化',
   erase: 'プログラムの消去',
   release: '工具の取り外し',
@@ -513,25 +486,24 @@ function Modal({ s, children }: Props & { children: ReactNode }) {
     </dialog>
   )
 }
+const dialogs = {
+  keypad: KeypadView,
+  editor: Editor,
+  programs: Programs,
+  settings: Settings,
+  setup: Setup,
+  help: Help,
+  screen: Expanded,
+  release: Confirm,
+  restore: Confirm,
+  erase: Confirm,
+}
 export function Dialogs({ s }: Props) {
-  const content =
-    s.dialog === 'keypad'
-      ? KeypadView
-      : s.dialog === 'editor'
-        ? Editor
-        : s.dialog === 'programs'
-          ? Programs
-          : s.dialog === 'settings'
-            ? Settings
-            : s.dialog === 'help'
-              ? Help
-              : s.dialog === 'screen'
-                ? Expanded
-                : Confirm
-  const Content = content
-  return s.dialog ? (
+  if (!s.dialog) return null
+  const Content = dialogs[s.dialog]
+  return (
     <Modal key={s.dialog} s={s}>
       <Content s={s} />
     </Modal>
-  ) : null
+  )
 }

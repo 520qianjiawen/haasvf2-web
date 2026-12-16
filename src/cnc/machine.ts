@@ -23,9 +23,22 @@ export const VF2 = {
   pockets: 20,
   tableHeight: 830,
 }
-// Virtual setup. The stock is held on parallels, with G54 at its top center.
-export const STOCK = { width: 160, depth: 100, height: 32, top: 144 }
-export const ORIGIN = point(-VF2.travel.x / 2, -VF2.travel.y / 2, STOCK.top - VF2.maxNose)
+// The simulated centering vise and parallels stay on the table. Only the
+// original blank defines the initial WCS registers.
+export const VISE = { bed: 112, grip: 18, jawWidth: 189, jawDepth: 85, gap: 10 }
+export const MATERIALS = { aluminum: 'アルミ', steel: '鋼', brass: '真鍮' }
+export type Blank = Readonly<{
+  width: number
+  depth: number
+  height: number
+  material: keyof typeof MATERIALS
+}>
+export const DEFAULT_BLANK: Blank = { width: 160, depth: 100, height: 32, material: 'aluminum' }
+export const TABLE_CENTER = point(-VF2.travel.x / 2, -VF2.travel.y / 2, -VF2.maxNose)
+export function stockOrigin(blank: Blank) {
+  return { ...TABLE_CENTER, z: TABLE_CENTER.z + VISE.bed + blank.height }
+}
+export const ORIGIN = stockOrigin(DEFAULT_BLANK)
 export const HOME = point()
 export const DEFAULT_POS = point(ORIGIN.x, ORIGIN.y, ORIGIN.z + 100 + 70)
 export const STEPS = [0.001, 0.01, 0.1, 1]
@@ -104,9 +117,9 @@ export function workOrigin(offsets: Offsets, modal: Modal) {
   const p = offsets.work[modal.wcs - 54]
   return { ...p, z: p.z + toolLength(offsets, modal.h) }
 }
-// Physical tool tip relative to uncut stock. Never infer this from the user-entered offsets.
-export function tip(machine: Point, tool: number) {
-  const p = subtract(machine, ORIGIN)
+// Physical tool tip in a specified frame, independent of the CNC registers.
+export function tip(machine: Point, tool: number, origin = ORIGIN) {
+  const p = subtract(machine, origin)
   p.z -= TOOLS[tool - 1]?.length ?? 0
   return p
 }

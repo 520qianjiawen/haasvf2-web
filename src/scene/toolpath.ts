@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { tip, STOCK } from '../cnc/machine'
+import { tip, TABLE_CENTER } from '../cnc/machine'
 import type { Plan } from '../cnc/planner'
 
 export function previewLines(parent: T.Group) {
@@ -12,7 +12,7 @@ export function previewLines(parent: T.Group) {
       depthTest: false,
     })
     const line = new T.LineSegments(new T.BufferGeometry(), mat)
-    line.position.y = STOCK.top + 0.8
+    line.position.y = 0.8
     line.renderOrder = 7
     line.frustumCulled = false
     parent.add(line)
@@ -28,7 +28,7 @@ export function previewLines(parent: T.Group) {
       for (const s of b.segments) {
         if (s.kind !== 'feed' && s.kind !== 'rapid') continue
         for (const p of [s.from, s.to]) {
-          const q = tip(p, s.tool)
+          const q = tip(p, s.tool, TABLE_CENTER)
           coords[Number(s.kind === 'feed')].push(q.x, q.z, -q.y)
         }
       }

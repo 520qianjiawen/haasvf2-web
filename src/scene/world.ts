@@ -7,7 +7,7 @@ import { studio } from './studio'
 import { previewLines } from './toolpath'
 import { chips } from './chips'
 import { group, ring } from './parts'
-import { VF2, STOCK, TOOLS, clamp, type Point } from '../cnc/machine'
+import { VF2, TOOLS, clamp, type Point } from '../cnc/machine'
 import type { MachineState } from './monitor'
 import type { View } from '../cnc/types'
 import type { Plan } from '../cnc/planner'
@@ -52,7 +52,7 @@ export function createWorld(
   const outer = enclosure(body)
   const inside = group(body)
   const auger = interior(inside)
-  const work = table(inside)
+  const work = table(inside, s.stock)
   const head = spindle(inside)
   const path = previewLines(work.slide)
   const updateChips = chips(work.slide)
@@ -65,7 +65,6 @@ export function createWorld(
   )
   indicator.rotation.x = -Math.PI / 2
   indicator.renderOrder = 10
-  indicator.position.y = VF2.tableHeight + STOCK.top + 1
 
   let view: View = 'machine'
   let dirty = true,
@@ -88,7 +87,9 @@ export function createWorld(
       s.machine.x,
       s.machine.y,
       s.machine.z,
+      s.stock.generation,
       s.stock.revision,
+      s.viseOpen,
       s.modal.tool,
       s.modal.spindle,
       s.modal.coolant,
@@ -144,7 +145,7 @@ export function createWorld(
 
   function preset() {
     const p = s.physical
-    const stockY = VF2.tableHeight + STOCK.top
+    const stockY = VF2.tableHeight + s.stock.top
     const offset = new T.Vector3()
     const target = new T.Vector3()
     let v, h
@@ -161,13 +162,13 @@ export function createWorld(
     } else if (view === 'tool') {
       offset.set(0.4, 0.51, 1)
       target.set(-p.x * 0.57, stockY + 23, p.y * 0.57)
-      v = 240
-      h = 322
+      v = Math.max(240, 160 + s.stock.blank.height + (s.stock.blank.depth - 100) / 2)
+      h = Math.max(322, s.stock.blank.width + 135)
     } else {
       offset.set(0, 1, 0.00001)
       target.set(-p.x, stockY, p.y)
-      v = 186
-      h = 269
+      v = Math.max(186, s.stock.blank.depth + 86)
+      h = Math.max(269, s.stock.blank.width + 96)
     }
     const margin = height < 420 ? 0.82 : 0.84
     const size = Math.max(v / margin, h / (camera.aspect * 0.936))
@@ -216,7 +217,7 @@ export function createWorld(
   function projectPins() {
     if (!points?.length) return
     for (const [i, p] of points.entries()) {
-      const v = work.slide.localToWorld(new T.Vector3(p.x, STOCK.top + p.z, -p.y)).project(camera)
+      const v = work.slide.localToWorld(new T.Vector3(p.x, s.stock.top + p.z, -p.y)).project(camera)
       const x = ((v.x + 1) * width) / 2,
         y = ((1 - v.y) * height) / 2
       pins[i].setAttribute('transform', 'translate(' + x + ' ' + y + ')')
@@ -299,6 +300,7 @@ export function createWorld(
     orientation()
     for (const l of studioScene.lights) l.visible = s.light && s.powered
     indicator.visible = view === 'top' && !points && !!s.modal.tool
+    indicator.position.y = VF2.tableHeight + s.stock.top + 1
     indicator.scale.setScalar((TOOLS[s.modal.tool - 1]?.diameter ?? 12) * 0.5)
     outer.update(s)
     work.update(s)

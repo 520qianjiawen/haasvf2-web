@@ -33,7 +33,7 @@ export function Header({ s }: { s: Pendant }) {
           VF-2 <span>Simulator</span>
         </h1>
       </div>
-      <div role="status" className={'state state-' + s.status}>
+      <div role="status" className={'state state-' + (s.viseOpen && s.ok && !s.active ? 'hold' : s.status)}>
         <i />
         {s.statusText}
       </div>

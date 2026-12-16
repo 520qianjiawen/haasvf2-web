@@ -1,6 +1,7 @@
 import {
   AXES,
   clamp,
+  DEFAULT_BLANK,
   DEFAULT_POS,
   initialModal,
   initialOffsets,
@@ -12,11 +13,12 @@ import {
   VF2,
   workOrigin,
   type Axis,
+  type Blank,
   type Modal,
   type Point,
 } from './machine'
 import { planProgram, ProgramError, type Plan, type Segment } from './planner'
-import { Stock } from './stock'
+import { blankError, setupCollision, Stock } from './stock'
 import type { Mode, Status, Handle, Display } from './types'
 
 const HOLD = {
@@ -52,6 +54,7 @@ export class Controller {
   machine = { ...DEFAULT_POS }
   offsets = initialOffsets()
   stock = new Stock()
+  viseOpen = false
   operatorZero = { ...DEFAULT_POS }
   axis: Axis = 'x'
   step = 2
@@ -149,7 +152,7 @@ export class Controller {
     return subtract(this.machine, workOrigin(this.offsets, this.modal))
   }
   get physical() {
-    return tip(this.machine, this.modal.tool)
+    return tip(this.machine, this.modal.tool, this.stock.origin)
   }
   get toGo() {
     const target = this.block?.arc ? this.block.segments.at(-1) : this.segment
@@ -173,6 +176,7 @@ export class Controller {
       if (this.segment?.kind === 'atc') return '工具交換中'
     }
     if (this.jogDir) return 'ジョグ中'
+    if (!this.active && this.ok && this.viseOpen) return 'バイス開放'
     if (!this.active && this.ok && this.doorOpen) return 'ドア開放'
     if (!this.active && this.ok && this.modal.spindle) return '主軸回転中'
     return STATUS[this.status]
@@ -183,6 +187,7 @@ export class Controller {
     if (this.alarm) return this.alarm
     if (this.notice) return this.notice
     if (this.status === 'hold') return this.holdReason
+    if (this.viseOpen && !this.active) return '「段取り」でバイスを閉じてください'
     if (this.status === 'unhomed') return 'POWER UP で原点復帰'
     return ''
   }
@@ -242,6 +247,48 @@ export class Controller {
     this.changed()
     return true
   }
+  // Validate again on each action. The dialog can be opened even when
+  // changing the setup is blocked, so it can explain what is preventing it.
+  setupBlock(blank: Blank = this.stock.blank) {
+    if (this.emergency) return '非常停止中です。解除して RESET を押してください。'
+    if (!this.powered) return '電源がオフです。POWER ON を押してください。'
+    if (this.alarm) return 'アラーム中です。内容を確認して RESET を押してください。'
+    if (this.active)
+      return (this.running ? '運転中' : '一時停止中') + 'です。運転を終了するか、RESET で中止してください。'
+    if (this.jogDir || this.jogLock) return 'ジョグを停止してください。'
+    if (this.modal.spindle || this.modal.coolant || this.auger)
+      return '主軸・クーラント・チップコンベアを停止してください。'
+    const error = blankError(blank)
+    if (error) return error
+    const collision = setupCollision(this.machine, this.modal.tool, this.stock.blank, blank)
+    if (!collision) return ''
+    const close = this.viseOpen ? '「バイスを閉じる」で固定してから、' : ''
+    return (
+      collision +
+      close +
+      (this.homed ? 'HANDLE JOG の +Z で工具を上げてください。' : 'POWER UP で原点復帰してください。')
+    )
+  }
+  toggleVise() {
+    const reason = this.setupBlock()
+    if (reason) return this.inform(reason)
+    this.viseOpen = !this.viseOpen
+    this.notice = ''
+    this.changed()
+    return true
+  }
+  replaceStock(blank: Blank) {
+    const reason = this.setupBlock(blank)
+    if (reason) return this.inform(reason)
+    if (!this.viseOpen) return this.inform('先にバイスを開いてください')
+    this.stock = new Stock(blank, this.stock.generation + 1)
+    this.viseOpen = false
+    this.clearRun()
+    this.elapsed = 0
+    this.status = this.homed ? 'ready' : 'unhomed'
+    this.changed()
+    return true
+  }
   // Explicit simulator action, separate from the pendant RESET key. It must
   // not bypass the E-stop, a powered-off controller or a suspended program.
   protected restoreSetup() {
@@ -253,7 +300,8 @@ export class Controller {
     this.machine = { ...DEFAULT_POS }
     this.operatorZero = { ...DEFAULT_POS }
     this.offsets = initialOffsets()
-    this.stock.reset()
+    this.stock = new Stock(DEFAULT_BLANK, this.stock.generation + 1)
+    this.viseOpen = false
     this.singleBlock = this.blockDelete = this.optionalStop = false
     this.doorOpen = false
     this.door = this.wheel = 0
@@ -314,6 +362,7 @@ export class Controller {
   }
   private canMove(graphics = false, home = false) {
     if (!this.powered || this.emergency || this.alarm) return false
+    if (!graphics && this.viseOpen) return this.inform('「段取り」でバイスを閉じてください')
     if (!home && !this.homed) return this.inform('POWER UP で原点復帰してください')
     if (!graphics && (this.doorOpen || this.door > 0)) return this.inform('ドアを閉じてください')
     return true
@@ -434,7 +483,7 @@ export class Controller {
   private travel(to: Point, feed: boolean) {
     const result = this.stock.sweep(
       this.physical,
-      tip(to, this.modal.tool),
+      tip(to, this.modal.tool, this.stock.origin),
       this.modal.tool,
       feed && !!this.rpm,
     )

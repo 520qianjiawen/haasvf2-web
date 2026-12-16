@@ -230,8 +230,7 @@
   }
   .stop-cover {
     top: 59px;
-    left: var(--gap);
-    right: auto;
+    right: var(--gap);
   }
 }
 @media (max-width: 620px) {
@@ -329,6 +328,7 @@
     min-height: 320px;
   }
   main {
+    flex: 1;
     flex-direction: row;
     min-height: 0;
     padding-bottom: 0;
@@ -351,13 +351,21 @@
   }
   .console-area {
     margin-right: 8px;
-    width: min(47vw, calc((100dvh - 60px) * 0.911));
+    width: min(47vw, calc((100dvh - var(--header) - 14px) * 0.911));
   }
   .workspace {
     min-height: 0;
   }
   .world {
     inset: 17px 0 31px;
+  }
+  .no-panel .world {
+    inset: 35px 42px 44px;
+  }
+  .stop-cover {
+    top: 45px;
+    left: var(--gap);
+    right: auto;
   }
   .view-switch {
     padding: 2px;

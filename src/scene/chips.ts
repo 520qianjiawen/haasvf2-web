@@ -1,7 +1,7 @@
 import * as T from 'three'
 import type { Controller } from '../cnc/controller'
-import { STOCK, TOOLS, clamp } from '../cnc/machine'
-import { COLS, HALF_X, HALF_Y, PITCH } from '../cnc/stock'
+import { TOOLS, clamp, VISE } from '../cnc/machine'
+import { finishes } from './materials'
 import { metal } from './parts'
 
 // Visual chips only. Geometry removal and volume measurements live in Stock.
@@ -32,6 +32,7 @@ export function chips(parent: T.Group) {
   return (s: Controller, dt: number) => {
     if (generation !== s.stock.generation) {
       generation = s.stock.generation
+      batch.material.color.setHex(finishes[s.stock.blank.material].chip)
       seen = 0
       for (const chip of particles) chip.age = Infinity
     }
@@ -45,7 +46,7 @@ export function chips(parent: T.Group) {
         const a = next * 2.4
         const r = TOOLS[s.modal.tool - 1].diameter * 0.5
         chip.x0 = chip.x = p.x + Math.cos(a) * r
-        chip.y = STOCK.top + 0.2
+        chip.y = s.stock.top + 0.2
         chip.z0 = chip.z = -p.y + Math.sin(a) * r
         chip.dx = 115 * Math.cos(a + 0.4) * s.modal.spindle
         chip.dy = 325 + 94 * Math.cos(a * 4)
@@ -63,13 +64,12 @@ export function chips(parent: T.Group) {
         const time = Math.min(chip.age, 0.125)
         const x = chip.x0 + chip.dx * time,
           z = chip.z0 + chip.dz * time
-        const above = Math.abs(x) < HALF_X && Math.abs(z) < HALF_Y
-        const cell = Math.round((HALF_Y - z) / PITCH) * COLS + Math.round((x + HALF_X) / PITCH)
-        const floor = above ? STOCK.top + s.stock.heights[cell] : 118
+        const sample = s.stock.sample(x, -z)
+        const floor = sample ? s.stock.top + sample.z : VISE.bed
         if (chip.y > floor + 0.09) {
           chip.x = x
           chip.z = z
-          chip.y = Math.max(floor, STOCK.top + 0.2 + chip.dy * time - 4905 * time * time)
+          chip.y = Math.max(floor, s.stock.top + 0.2 + chip.dy * time - 4905 * time * time)
           chip.spin += time * 4.1
         }
       }
