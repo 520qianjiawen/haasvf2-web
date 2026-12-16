@@ -1,5 +1,7 @@
 # VF-2 Simulator
 
+**[ブラウザでシミュレーターを開く](https://haasvf2-web.vercel.app/)**　·　[操作ガイド](docs/operation.md)
+
 Haas VF-2 を題材にした、ブラウザで動く 3 軸マシニングセンタの操作シミュレーターです。Three.js で機械とワークを描画し、操作盤のキー、ジョグハンドル、NC プログラムを同じ仮想 CNC に接続しています。LCD の実行行、座標、主軸、テーブル、工具交換、加工面が連動します。
 
 ![起動時の VF-2 と操作盤](docs/simulator.png)
@@ -68,6 +70,17 @@ npm run build
 npm run test:browser
 npm run standalone
 npm run test:standalone
+```
+
+### Vercel への再デプロイ
+
+[vercel.json](vercel.json) で Vite のビルドと配信先の `dist/` を指定しています。[.vercelignore](.vercelignore) でビルドに使用するファイルだけを送信します。
+
+Vercel CLI でログインし、この作業ディレクトリを対象のプロジェクトにリンクしてから実行します。新しくクローンした場合は `vercel link` で既存のプロジェクトを選択してください。
+
+```sh
+vercel deploy --prod --dry
+vercel deploy --prod
 ```
 
 ## 構成と参照資料

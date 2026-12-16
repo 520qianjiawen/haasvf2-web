@@ -4,5 +4,7 @@ release/
 tmp/
 test-results/
 .vite/
+.env*
 .DS_Store
 *.local
+.vercel
