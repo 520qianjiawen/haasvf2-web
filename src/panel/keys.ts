@@ -1,3 +1,5 @@
+import { isZh, tr } from '../i18n'
+
 export const modes = [
   ['EDIT', 'INSERT', 'ALTER', 'DELETE', 'UNDO'],
   ['MEMORY', 'SINGLE BLOCK', 'GRAPHICS', 'OPTION STOP', 'BLOCK DELETE'],
@@ -166,13 +168,90 @@ export const keyHelp: Record<string, string> = {
   LEFT: '左へ',
   RIGHT: '右へ',
 }
+const keyHelpZh: Record<string, string> = {
+  'POWER ON': '开启电源',
+  'POWER OFF': '关闭电源',
+  'EMERGENCY STOP': '急停 / 解除（解除后按 RESET）',
+  'CYCLE START': '启动 / 继续运行（Ctrl + Enter）',
+  'FEED HOLD': '进给暂停（Space）',
+  RESET: '中止运行 / 解除报警（Esc）',
+  'POWER UP': '全轴回零',
+  RECOVER: '查看换刀与诊断状态',
+  F1: '程序列表 / 确认偏置值',
+  F2: '程序编辑器',
+  F3: '显示 / 隐藏刀具路径',
+  F4: '放大液晶屏',
+  'TOOL OFFSET MEASURE': '根据当前 Z 位置测量刀具长度',
+  'NEXT TOOL': '切换至下一把刀',
+  'TOOL RELEASE': '卸载刀具',
+  'PART ZERO SET': '将当前位置设为工件原点',
+  PROGRAM: '显示程序',
+  POSITION: '显示当前位置 / 切换坐标系',
+  OFFSET: '切换刀具偏置 / 工件偏置',
+  'CURRENT COMMANDS': '模态指令与运行时间',
+  ALARMS: '报警历史',
+  DIAGNOSTIC: '显示机床状态',
+  SETTING: '模拟器设置',
+  HELP: '操作指南（?）',
+  EDIT: '编辑模式',
+  INSERT: '在选中行后插入',
+  ALTER: '用输入内容替换选中行',
+  DELETE: '删除选中行',
+  UNDO: '撤销上一步编辑',
+  MEMORY: '存储器运行模式',
+  'SINGLE BLOCK': '单段执行',
+  GRAPHICS: '不移动机床预览路径',
+  'OPTION STOP': '遇到 M01 暂停',
+  'BLOCK DELETE': '跳过以 / 开头的程序段',
+  MDI: '手动数据输入模式',
+  COOLANT: '冷却液 开 / 关',
+  'HANDLE SCROLL': '用手轮移动光标',
+  'ATC FWD': '切换至下一把刀',
+  'ATC REV': '切换至上一把刀',
+  'HANDLE JOG': '手动点动模式',
+  'ZERO RETURN': '回零模式',
+  ALL: '全轴回零',
+  ORIGIN: '将选中值清零',
+  SINGLE: '所选轴回零',
+  'HOME G28': '返回机床原点',
+  'LIST PROGRAM': '内存程序列表',
+  'SELECT PROGRAM': '载入所选程序',
+  BACK: '上一页',
+  FORWARD: '下一页',
+  'ERASE PROGRAM': '删除程序',
+  SHIFT: '输入小写 / 符号',
+  CANCEL: '退格删除 1 个字符',
+  SPACE: '输入空格',
+  ENTER: '确认输入',
+  ';': '行尾（EOB）',
+  'CHIP FWD': '排屑螺旋正转',
+  'CHIP STOP': '停止排屑',
+  'CHIP REV': '排屑螺旋反转',
+  'JOG LOCK': '连续点动 开 / 关',
+  FWD: '主轴正转（可先输入 S 指定转速）',
+  STOP: '主轴停止',
+  REV: '主轴反转（可先输入 S 指定转速）',
+  'HANDLE FEED': '用手轮调整进给倍率',
+  'HANDLE SPINDLE': '用手轮调整主轴倍率',
+  HOME: '跳至开头',
+  END: '跳至末尾',
+  'PAGE UP': '上一页',
+  'PAGE DOWN': '下一页',
+  UP: '向上',
+  DOWN: '向下',
+  LEFT: '向左',
+  RIGHT: '向右',
+}
 export function explanation(key: string) {
+  if (isZh() && keyHelpZh[key]) return keyHelpZh[key]
   if (keyHelp[key]) return keyHelp[key]
-  if (/^[+-][XYZ]$/.test(key)) return key[1] + ' 軸を ' + key[0] + ' 方向へジョグ'
-  if (key.includes('RAPID')) return '早送り倍率 ' + key.split(' ')[0]
-  if (key.includes('%')) return (key.includes('SPINDLE') ? '主軸' : '送り') + '倍率 ' + key.split(' ')[0]
+  if (/^[+-][XYZ]$/.test(key))
+    return tr(key[1] + ' 軸を ' + key[0] + ' 方向へジョグ', key[1] + ' 轴向 ' + key[0] + ' 方向点动')
+  if (key.includes('RAPID')) return tr('早送り倍率 ', '快移倍率 ') + key.split(' ')[0]
+  if (key.includes('%'))
+    return (key.includes('SPINDLE') ? tr('主軸', '主轴') : tr('送り', '进给')) + tr('倍率 ', '倍率 ') + key.split(' ')[0]
   if (key.startsWith('.0') || key.startsWith('.1'))
-    return ['0.001', '0.01', '0.1', '1'][modes[3].indexOf(key) - 1] + ' mm / 目盛'
-  if (key.includes('A/C') || key.includes('CLNT')) return 'この構成では未装備'
+    return ['0.001', '0.01', '0.1', '1'][modes[3].indexOf(key) - 1] + tr(' mm / 目盛', ' mm / 格')
+  if (key.includes('A/C') || key.includes('CLNT')) return tr('この構成では未装備', '当前配置未配备')
   return key
 }

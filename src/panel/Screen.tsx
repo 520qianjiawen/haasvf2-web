@@ -13,6 +13,7 @@ import {
 import { type Pendant, offsetFields } from './pendant'
 import { activeCodes, type Plan } from '../cnc/planner'
 import { AXES, fmt, clock, pad, point, STEPS, subtract, tip, TOOLS, type Point } from '../cnc/machine'
+import { tr } from '../i18n'
 import './screen.css'
 
 type Props = { s: Pendant }
@@ -90,11 +91,11 @@ function Program({ s }: Props) {
       <div className="source">
         {s.mode === 'MDI' && !s.source && (
           <div className="mdi-hint">
-            下の入力欄に指令を入力
+            {tr('下の入力欄に指令を入力', '在下方输入栏输入指令')}
             <br />
-            ENTER で行を追加
+            {tr('ENTER で行を追加', '按 ENTER 添加程序行')}
             <br />
-            CYCLE START で実行
+            {tr('CYCLE START で実行', '按 CYCLE START 执行')}
           </div>
         )}
         {lines.slice(start, start + 13).map((line, i) => {
@@ -392,7 +393,7 @@ function Offsets({ s }: Props) {
         </tbody>
       </table>
       <div className="offset-foot">
-        mm &nbsp; <kbd>ENTER</kbd> 値を設定 &nbsp; <kbd>OFFSET</kbd> 切替
+        mm &nbsp; <kbd>ENTER</kbd> {tr('値を設定', '设置数值')} &nbsp; <kbd>OFFSET</kbd> {tr('切替', '切换')}
       </div>
     </>
   )
@@ -454,7 +455,7 @@ function Graphics({ s }: Props) {
         {preview && <Traces plan={preview} />}
         {s.isGraphics && <circle cx={p.x} cy={-p.y} r="3" fill="#db3040" />}
       </svg>
-      <b>{preview ? 'CYCLE START で描画 · XY' : 'プログラムを確認してください'}</b>
+      <b>{preview ? tr('CYCLE START で描画 · XY', '按 CYCLE START 预览 · XY') : tr('プログラムを確認してください', '请检查程序')}</b>
     </div>
   )
 }
@@ -526,7 +527,12 @@ function PaneContent({ s }: Props) {
   if (s.display === 'setting')
     return (
       <>
-        {['加工時に工具へズーム', '工具経路を表示', '機内照明', '操作音と主軸音'].map((title, i) => (
+        {[
+          tr('加工時に工具へズーム', '加工时自动拉近至刀具'),
+          tr('工具経路を表示', '显示刀具路径'),
+          tr('機内照明', '机内照明'),
+          tr('操作音と主軸音', '操作音与主轴音'),
+        ].map((title, i) => (
           <button
             key={title}
             className={'list-line' + (i === s.settingIndex ? ' here' : '')}
@@ -572,8 +578,8 @@ export function Screen({ s, expanded = false }: Props & { expanded?: boolean }) 
           {!expanded && (
             <button
               className="lcd-expand"
-              title="画面を拡大（F4）"
-              aria-label="画面を拡大"
+              title={tr('画面を拡大（F4）', '放大屏幕（F4）')}
+              aria-label={tr('画面を拡大', '放大屏幕')}
               onClick={() => s.open('screen')}
             >
               <Maximize2 />
@@ -632,7 +638,7 @@ export function Screen({ s, expanded = false }: Props & { expanded?: boolean }) 
         {s.emergency && (
           <div className="alarm-overlay">
             <b>EMERGENCY STOP</b>
-            <span>非常停止ボタンを解除し、RESET を押してください</span>
+            <span>{tr('非常停止ボタンを解除し、RESET を押してください', '请解除急停按钮，然后按 RESET')}</span>
           </div>
         )}
       </div>

@@ -1,3 +1,5 @@
+import { tr } from '../i18n'
+
 // Machine zero is at the positive end of each axis. Internal units are mm and seconds.
 export const AXES = ['x', 'y', 'z'] as const
 export type Axis = (typeof AXES)[number]
@@ -27,6 +29,8 @@ export const VF2 = {
 // original blank defines the initial WCS registers.
 export const VISE = { bed: 112, grip: 18, jawWidth: 189, jawDepth: 85, gap: 10 }
 export const MATERIALS = { aluminum: 'アルミ', steel: '鋼', brass: '真鍮' }
+export const materialLabel = (id: keyof typeof MATERIALS) =>
+  id === 'aluminum' ? tr('アルミ', '铝') : id === 'steel' ? tr('鋼', '钢') : tr('真鍮', '黄铜')
 export type Blank = Readonly<{
   width: number
   depth: number

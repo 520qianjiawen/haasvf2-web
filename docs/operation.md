@@ -1,6 +1,6 @@
 # 操作ガイドとシミュレーション範囲
 
-[日本語の README に戻る](../README.ja.md) · [English README](../README.md)
+[日本語の README に戻る](../README.ja.md) · [English README](../README.md) · [简体中文 README](../README.zh-CN.md)
 
 このガイドは VF-2 Simulator の操作を説明します。実機の手順書としては使えません。キーの配置と呼称は [Haas の操作盤資料](https://www.haascnc.com/service/online-operator-s-manuals/mill-operator-s-manual/mill---control-pendant.html) を、操作の流れは [ミルの操作](https://www.haascnc.com/service/online-operator-s-manuals/mill-operator-s-manual/mill---operation.html) を参考にしています。
 

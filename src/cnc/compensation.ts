@@ -1,5 +1,6 @@
 import { distance, outOfRange, point, subtract, type Point } from './machine'
 import type { Block } from './planner'
+import { tr } from '../i18n'
 
 export type ArcGeometry = { center: Point; radius: number; sweep: number }
 type Fail = (block: Block, message: string) => never
@@ -31,7 +32,7 @@ function offsetCurve(block: Block, radius: number, fail: Fail): Curve {
   const arc = block.arc
   if (arc) {
     const r = arc.radius - Math.sign(arc.sweep) * radius
-    if (r <= EPS) fail(block, '内側の円弧半径が工具径補正量以下です')
+    if (r <= EPS) fail(block, tr('内側の円弧半径が工具径補正量以下です', '内侧圆弧半径小于或等于刀具半径补偿量'))
     const shift = (p: Point) => step(arc.center, unit(subtract(p, arc.center)), r)
     return { block, first: shift(first), last: shift(last), arc: { ...arc, radius: r }, start: 0, end: 1 }
   }
@@ -98,7 +99,8 @@ function join(a: Curve, b: Curve, radius: number, fail: Fail) {
     v = tangent(b, false)
   const angle = Math.atan2(cross(u, v), dot(u, v))
   if (Math.abs(angle) < EPS) return
-  if (Math.abs(angle) > Math.PI - EPS) return fail(b.block, '工具径補正中に折り返すことはできません')
+  if (Math.abs(angle) > Math.PI - EPS)
+    return fail(b.block, tr('工具径補正中に折り返すことはできません', '刀具半径补偿期间不能反向折返'))
   if (angle * radius < 0) {
     // An outer corner is a constant-distance roll around the nominal vertex.
     a.corner = { center: a.block.segments.at(-1)!.to, radius: Math.abs(radius), sweep: angle }
@@ -118,7 +120,8 @@ function join(a: Curve, b: Curve, radius: number, fail: Fail) {
       best = score
     }
   }
-  if (!Number.isFinite(best)) fail(b.block, '工具径補正後に内側コーナーが干渉します')
+  if (!Number.isFinite(best))
+    fail(b.block, tr('工具径補正後に内側コーナーが干渉します', '刀具半径补偿后内侧转角发生干涉'))
 }
 
 // A bounded 2D contour has an XY lead-in, one or more cuts and a lead-out.
@@ -129,10 +132,11 @@ export function compensate(blocks: Block[], radius: number, fail: Fail, budget: 
   for (const b of [entry, exit]) {
     const seg = b.segments[0]
     if (!seg || distance(seg.from, seg.to) + EPS < Math.abs(radius))
-      fail(b, '工具径補正の進入・退出距離が不足しています')
+      fail(b, tr('工具径補正の進入・退出距離が不足しています', '刀具半径补偿的切入/切出距离不足'))
   }
   const body = blocks.slice(1, -1).filter((b) => b.segments.length)
-  if (!body.length) fail(entry, '工具径補正の開始と解除の間に輪郭を指定してください')
+  if (!body.length)
+    fail(entry, tr('工具径補正の開始と解除の間に輪郭を指定してください', '请在刀具半径补偿启用与取消之间指定轮廓'))
   if (Math.abs(radius) < EPS) return
   const curves = body.map((b) => offsetCurve(b, radius, fail))
   for (let i = 1; i < curves.length; i++) join(curves[i - 1], curves[i], radius, fail)
@@ -140,11 +144,13 @@ export function compensate(blocks: Block[], radius: number, fail: Fail, budget: 
   let from = entry.segments[0].from
   const end = exit.segments[0].to
   function emit(b: Block, to: Point) {
-    if (outOfRange(to)) return fail(b, '工具径補正後の位置が軸の移動範囲外です')
+    if (outOfRange(to))
+      return fail(b, tr('工具径補正後の位置が軸の移動範囲外です', '刀具半径补偿后的位置超出轴行程范围'))
     const length = distance(from, to)
     if (length < 1e-9) return
     const seconds = (length * 60) / b.modal.feed
-    if (--budget < 0 || !(seconds <= 86400)) return fail(b, '工具径補正後の経路が長すぎます')
+    if (--budget < 0 || !(seconds <= 86400))
+      return fail(b, tr('工具径補正後の経路が長すぎます', '刀具半径补偿后的路径过长'))
     b.segments.push({ kind: 'feed', from, to, tool: b.modal.tool, seconds })
     from = to
   }
@@ -155,7 +161,7 @@ export function compensate(blocks: Block[], radius: number, fail: Fail, budget: 
       const n = Math.ceil(
         Math.abs(sweep) / Math.min(Math.PI / 32, 2 * Math.acos(Math.max(-1, 1 - 0.01 / radius))),
       )
-      if (n > budget) fail(b, '工具径補正後の円弧が長すぎます')
+      if (n > budget) fail(b, tr('工具径補正後の円弧が長すぎます', '刀具半径补偿后的圆弧过长'))
       for (let i = 1; i < n; i++) {
         const a = start + (sweep * i) / n
         emit(b, step(center, point(Math.cos(a), Math.sin(a)), radius))

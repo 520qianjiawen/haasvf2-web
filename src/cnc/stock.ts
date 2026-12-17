@@ -11,6 +11,7 @@ import {
   type Blank,
   type Point,
 } from './machine'
+import { tr } from '../i18n'
 
 // These are limits of this virtual vise and height field, in millimetres.
 export const DIMENSIONS = [
@@ -18,13 +19,18 @@ export const DIMENSIONS = [
   { key: 'depth', axis: 'Y', label: '奥行', min: 30, max: 140 },
   { key: 'height', axis: 'Z', label: '厚さ', min: 20, max: 80 },
 ] as const
+export const dimensionLabel = (key: (typeof DIMENSIONS)[number]['key']) =>
+  key === 'width' ? tr('幅', '宽度') : key === 'depth' ? tr('奥行', '深度') : tr('厚さ', '厚度')
 export function blankError(blank: Blank) {
   for (const { key, axis, min, max } of DIMENSIONS) {
     const n = blank[key]
     if (!Number.isFinite(n) || n < min || n > max || !Number.isInteger(n * 10))
-      return axis + ' は ' + min + '〜' + max + ' mm の範囲で、小数第1位まで入力してください。'
+      return tr(
+        axis + ' は ' + min + '〜' + max + ' mm の範囲で、小数第1位まで入力してください。',
+        axis + ' 需在 ' + min + '–' + max + ' mm 范围内，且最多保留 1 位小数。',
+      )
   }
-  if (!Object.hasOwn(MATERIALS, blank.material)) return '材質を選んでください。'
+  if (!Object.hasOwn(MATERIALS, blank.material)) return tr('材質を選んでください。', '请选择材质。')
   return ''
 }
 
@@ -36,8 +42,8 @@ export function setupCollision(machine: Point, tool: number, current: Blank, nex
   const overlaps = (b: Blank) =>
     z <= b.height - current.height + EPS &&
     Math.hypot(Math.max(0, Math.abs(x) - b.width / 2), Math.max(0, Math.abs(y) - b.depth / 2)) <= r
-  if (overlaps(current)) return '工具が現在のワークに重なっています。'
-  if (overlaps(next)) return '工具が新しいワークに重なります。'
+  if (overlaps(current)) return tr('工具が現在のワークに重なっています。', '刀具与当前工件干涉。')
+  if (overlaps(next)) return tr('工具が新しいワークに重なります。', '刀具会与新工件干涉。')
   const near = Math.min(current.depth, next.depth) / 2
   const far = Math.max(current.depth, next.depth) / 2 + VISE.jawDepth + VISE.gap
   if (
@@ -46,7 +52,7 @@ export function setupCollision(machine: Point, tool: number, current: Blank, nex
     Math.abs(y) >= near - r &&
     Math.abs(y) <= far + r
   )
-    return '工具がバイスの移動範囲にあります。'
+    return tr('工具がバイスの移動範囲にあります。', '刀具位于台虎钳移动范围内。')
   return ''
 }
 
@@ -214,7 +220,9 @@ export class Stock {
       this.dirty.top = Math.max(this.dirty.top, top)
       this.revision++
     }
-    if (contact < fixture) return { at: Math.max(0, contact - EPS), reason: '切削できない状態でワークに接触' }
-    if (fixture < 1) return { at: Math.max(0, fixture - EPS), reason: 'バイスまたはテーブルとの干渉' }
+    if (contact < fixture)
+      return { at: Math.max(0, contact - EPS), reason: tr('切削できない状態でワークに接触', '非切削状态下接触工件') }
+    if (fixture < 1)
+      return { at: Math.max(0, fixture - EPS), reason: tr('バイスまたはテーブルとの干渉', '与台虎钳或工作台干涉') }
   }
 }

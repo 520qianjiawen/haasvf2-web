@@ -6,6 +6,9 @@
     'Segoe UI',
     Arial,
     'Noto Sans CJK JP',
+    'Noto Sans CJK SC',
+    'PingFang SC',
+    'Microsoft YaHei',
     'Hiragino Kaku Gothic ProN',
     'Yu Gothic',
     sans-serif;
@@ -120,6 +123,26 @@ svg {
 }
 .identity h1 span {
   font-weight: 560;
+}
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #d0d6de;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #f6f8fa;
+}
+.lang-switch button {
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  border-radius: 0;
+}
+.lang-switch button[aria-pressed='true'] {
+  background: #ffffff;
+  color: #1b2635;
+  box-shadow: 0 1px 2px rgba(27, 38, 53, 0.08);
 }
 .separator {
   height: 24px;

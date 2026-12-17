@@ -20,14 +20,15 @@ import {
 import { planProgram, ProgramError, type Plan, type Segment } from './planner'
 import { blankError, setupCollision, Stock } from './stock'
 import type { Mode, Status, Handle, Display } from './types'
+import { getLocale, onLocaleChange, tr } from '../i18n'
 
 const HOLD = {
-  feed: '送り一時停止',
-  block: 'シングルブロック停止',
-  optional: 'M01 選択停止',
-  pause: 'M00 プログラム停止',
-  hidden: '画面を離れたため停止',
-  door: 'ドア開放で停止',
+  feed: () => tr('送り一時停止', '进给暂停'),
+  block: () => tr('シングルブロック停止', '单段停止'),
+  optional: () => tr('M01 選択停止', 'M01 选择性停止'),
+  pause: () => tr('M00 プログラム停止', 'M00 程序停止'),
+  hidden: () => tr('画面を離れたため停止', '切换页面已暂停'),
+  door: () => tr('ドア開放で停止', '防护门打开已停止'),
 }
 
 export const STATUS: Record<Status, string> = {
@@ -40,6 +41,17 @@ export const STATUS: Record<Status, string> = {
   estop: '非常停止',
   unhomed: '原点復帰待ち',
 }
+const statusLabel = (s: Status) =>
+  ({
+    ready: tr('待機中', '待机中'),
+    run: tr('運転中', '运行中'),
+    hold: tr('一時停止', '已暂停'),
+    complete: tr('加工完了', '加工完成'),
+    alarm: tr('アラーム', '报警'),
+    off: tr('電源オフ', '已关机'),
+    estop: tr('非常停止', '急停'),
+    unhomed: tr('原点復帰待ち', '待回零'),
+  })[s]
 
 export class Controller {
   status: Status = 'ready'
@@ -97,6 +109,10 @@ export class Controller {
   private readonly listeners = new Set<() => void>()
   private version = 0
   private lastTickUpdate = 0
+
+  constructor() {
+    onLocaleChange(() => this.changed())
+  }
 
   snapshot = () => this.version
   subscribe = (fn: () => void) => {
@@ -171,24 +187,24 @@ export class Controller {
   }
   get statusText() {
     if (this.running) {
-      if (this.runKind === 'home') return '原点復帰中'
-      if (this.isGraphics) return '軌跡確認中'
-      if (this.segment?.kind === 'atc') return '工具交換中'
+      if (this.runKind === 'home') return tr('原点復帰中', '回零中')
+      if (this.isGraphics) return tr('軌跡確認中', '路径预览中')
+      if (this.segment?.kind === 'atc') return tr('工具交換中', '换刀中')
     }
-    if (this.jogDir) return 'ジョグ中'
-    if (!this.active && this.ok && this.viseOpen) return 'バイス開放'
-    if (!this.active && this.ok && this.doorOpen) return 'ドア開放'
-    if (!this.active && this.ok && this.modal.spindle) return '主軸回転中'
-    return STATUS[this.status]
+    if (this.jogDir) return tr('ジョグ中', '点动中')
+    if (!this.active && this.ok && this.viseOpen) return tr('バイス開放', '台虎钳已打开')
+    if (!this.active && this.ok && this.doorOpen) return tr('ドア開放', '防护门已打开')
+    if (!this.active && this.ok && this.modal.spindle) return tr('主軸回転中', '主轴旋转中')
+    return statusLabel(this.status)
   }
   get message() {
-    if (this.emergency) return '非常停止中 · ボタンを解除し RESET'
-    if (!this.powered) return 'POWER ON で電源を入れます'
+    if (this.emergency) return tr('非常停止中 · ボタンを解除し RESET', '急停中 · 请解除急停并按 RESET')
+    if (!this.powered) return tr('POWER ON で電源を入れます', '按 POWER ON 开启电源')
     if (this.alarm) return this.alarm
     if (this.notice) return this.notice
     if (this.status === 'hold') return this.holdReason
-    if (this.viseOpen && !this.active) return '「段取り」でバイスを閉じてください'
-    if (this.status === 'unhomed') return 'POWER UP で原点復帰'
+    if (this.viseOpen && !this.active) return tr('「段取り」でバイスを閉じてください', '请在「装夹」中关闭台虎钳')
+    if (this.status === 'unhomed') return tr('POWER UP で原点復帰', '按 POWER UP 执行回零')
     return ''
   }
   inform(message: string) {
@@ -221,7 +237,7 @@ export class Controller {
     this.status = 'alarm'
     this.alarm = message
     this.alarmLine = line
-    this.history.unshift({ message, time: new Date().toLocaleTimeString('ja-JP', { hour12: false }) })
+    this.history.unshift({ message, time: new Date().toLocaleTimeString(getLocale(), { hour12: false }) })
     this.history.length = Math.min(30, this.history.length)
     this.display = 'alarms'
     this.changed()
@@ -250,23 +266,27 @@ export class Controller {
   // Validate again on each action. The dialog can be opened even when
   // changing the setup is blocked, so it can explain what is preventing it.
   setupBlock(blank: Blank = this.stock.blank) {
-    if (this.emergency) return '非常停止中です。解除して RESET を押してください。'
-    if (!this.powered) return '電源がオフです。POWER ON を押してください。'
-    if (this.alarm) return 'アラーム中です。内容を確認して RESET を押してください。'
+    if (this.emergency) return tr('非常停止中です。解除して RESET を押してください。', '处于急停状态。请解除急停并按 RESET。')
+    if (!this.powered) return tr('電源がオフです。POWER ON を押してください。', '电源已关闭。请按 POWER ON。')
+    if (this.alarm) return tr('アラーム中です。内容を確認して RESET を押してください。', '处于报警状态。请查看原因并按 RESET。')
     if (this.active)
-      return (this.running ? '運転中' : '一時停止中') + 'です。運転を終了するか、RESET で中止してください。'
-    if (this.jogDir || this.jogLock) return 'ジョグを停止してください。'
+      return this.running
+        ? tr('運転中です。運転を終了するか、RESET で中止してください。', '正在运行。请等待完成或按 RESET 中止。')
+        : tr('一時停止中です。運転を終了するか、RESET で中止してください。', '已暂停。请完成运行或按 RESET 中止。')
+    if (this.jogDir || this.jogLock) return tr('ジョグを停止してください。', '请停止点动。')
     if (this.modal.spindle || this.modal.coolant || this.auger)
-      return '主軸・クーラント・チップコンベアを停止してください。'
+      return tr('主軸・クーラント・チップコンベアを停止してください。', '请停止主轴、冷却液和排屑器。')
     const error = blankError(blank)
     if (error) return error
     const collision = setupCollision(this.machine, this.modal.tool, this.stock.blank, blank)
     if (!collision) return ''
-    const close = this.viseOpen ? '「バイスを閉じる」で固定してから、' : ''
+    const close = this.viseOpen ? tr('「バイスを閉じる」で固定してから、', '请先点击「关闭台虎钳」夹紧后，') : ''
     return (
       collision +
       close +
-      (this.homed ? 'HANDLE JOG の +Z で工具を上げてください。' : 'POWER UP で原点復帰してください。')
+      (this.homed
+        ? tr('HANDLE JOG の +Z で工具を上げてください。', '使用 HANDLE JOG 的 +Z 抬高刀具。')
+        : tr('POWER UP で原点復帰してください。', '按 POWER UP 执行回零。'))
     )
   }
   toggleVise() {
@@ -280,7 +300,7 @@ export class Controller {
   replaceStock(blank: Blank) {
     const reason = this.setupBlock(blank)
     if (reason) return this.inform(reason)
-    if (!this.viseOpen) return this.inform('先にバイスを開いてください')
+    if (!this.viseOpen) return this.inform(tr('先にバイスを開いてください', '请先打开台虎钳'))
     this.stock = new Stock(blank, this.stock.generation + 1)
     this.viseOpen = false
     this.clearRun()
@@ -329,7 +349,8 @@ export class Controller {
     this.stopOutputs()
     this.clearRun()
     this.emergency = pressed
-    if (!pressed && this.powered) return this.fault('非常停止を解除しました。RESET を押してください')
+    if (!pressed && this.powered)
+      return this.fault(tr('非常停止を解除しました。RESET を押してください', '已解除急停，请按 RESET'))
     this.status = this.powered ? 'estop' : 'off'
     this.changed()
   }
@@ -355,16 +376,16 @@ export class Controller {
     this.stock.cutting = false
     if (this.running) {
       this.status = 'hold'
-      this.holdReason = HOLD[reason]
+      this.holdReason = HOLD[reason]()
       this.notice = ''
     }
     this.changed()
   }
   private canMove(graphics = false, home = false) {
     if (!this.powered || this.emergency || this.alarm) return false
-    if (!graphics && this.viseOpen) return this.inform('「段取り」でバイスを閉じてください')
-    if (!home && !this.homed) return this.inform('POWER UP で原点復帰してください')
-    if (!graphics && (this.doorOpen || this.door > 0)) return this.inform('ドアを閉じてください')
+    if (!graphics && this.viseOpen) return this.inform(tr('「段取り」でバイスを閉じてください', '请在「装夹」中关闭台虎钳'))
+    if (!home && !this.homed) return this.inform(tr('POWER UP で原点復帰してください', '请按 POWER UP 执行回零'))
+    if (!graphics && (this.doorOpen || this.door > 0)) return this.inform(tr('ドアを閉じてください', '请关闭防护门'))
     return true
   }
   private begin(plan: Plan, kind: Controller['runKind']) {
@@ -396,7 +417,7 @@ export class Controller {
     }
     if (!this.canMove(graphics)) return false
     if (!graphics && this.mode !== 'MEM' && this.mode !== 'MDI')
-      return this.inform('MEMORY または MDI で実行してください')
+      return this.inform(tr('MEMORY または MDI で実行してください', '请在 MEMORY 或 MDI 模式下执行'))
     try {
       return this.begin(
         planProgram(source, this),
@@ -421,16 +442,18 @@ export class Controller {
   changeTool(index: number) {
     if (this.active || !this.canMove()) return false
     if (index < 1 || index > VF2.pockets || !Number.isInteger(index))
-      return this.inform('T1〜T20 を選択してください')
-    if (index === this.modal.tool) return this.inform('T' + index + ' は装着済みです')
+      return this.inform(tr('T1〜T20 を選択してください', '请选择 T1–T20'))
+    if (index === this.modal.tool)
+      return this.inform('T' + index + tr(' は装着済みです', ' 已安装'))
     this.stopOutputs()
     return this.begin(planProgram('T' + index + ' M06', this), 'atc')
   }
   manualSpindle(direction: Modal['spindle'], rpm = this.modal.rpm || 1000) {
-    if (this.active) return this.inform('運転を終了するには RESET を押してください')
+    if (this.active) return this.inform(tr('運転を終了するには RESET を押してください', '请按 RESET 结束运行'))
     if (direction && !this.canMove()) return false
-    if (direction && !this.modal.tool) return this.inform('工具を装着してください')
-    if (direction && (!(rpm > 0) || rpm > VF2.maxRpm)) return this.inform('回転数は 1〜8100 rpm です')
+    if (direction && !this.modal.tool) return this.inform(tr('工具を装着してください', '请先安装刀具'))
+    if (direction && (!(rpm > 0) || rpm > VF2.maxRpm))
+      return this.inform(tr('回転数は 1〜8100 rpm です', '转速范围为 1–8100 rpm'))
     if (direction) this.modal.rpm = rpm
     this.modal.spindle = direction
     this.changed()
@@ -443,7 +466,8 @@ export class Controller {
     this.changed()
   }
   selectAxis(axis: Axis, direction: number) {
-    if (this.mode !== 'JOG' || this.active) return this.inform('HANDLE JOG を選択してください')
+    if (this.mode !== 'JOG' || this.active)
+      return this.inform(tr('HANDLE JOG を選択してください', '请选择 HANDLE JOG'))
     this.axis = axis
     this.handle = 'axis'
     if (!this.canMove()) return false
@@ -468,7 +492,7 @@ export class Controller {
     if (value !== end) {
       this.jogDir = 0
       this.jogLock = false
-      this.inform(a.toUpperCase() + ' 軸の移動限界です')
+      this.inform(a.toUpperCase() + tr(' 軸の移動限界です', ' 轴已到达行程极限'))
     }
     return result
   }
@@ -490,7 +514,7 @@ export class Controller {
     if (result) {
       for (const a of AXES) this.machine[a] += (to[a] - this.machine[a]) * result.at
       return this.fault(
-        result.reason + (feed ? ' · 工具と主軸を確認' : ' · 早送りを確認'),
+        result.reason + (feed ? tr(' · 工具と主軸を確認', ' · 请检查刀具与主轴') : tr(' · 早送りを確認', ' · 请检查快速移动')),
         this.block?.line ?? null,
       )
     }

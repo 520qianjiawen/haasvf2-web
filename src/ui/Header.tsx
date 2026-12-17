@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronDown, CircleHelp, Gauge, Maximize, Minimize, Settings2, Volume2, VolumeX } from 'lucide-react'
 import { type Pendant } from '../panel/pendant'
+import { getLocale, setLocale, tr } from '../i18n'
 
 export function Header({ s }: { s: Pendant }) {
   const [full, setFull] = useState(false)
@@ -14,7 +15,7 @@ export function Header({ s }: { s: Pendant }) {
       if (document.fullscreenElement) await document.exitFullscreen()
       else await document.documentElement.requestFullscreen()
     } catch {
-      s.inform('このブラウザでは全画面表示を利用できません')
+      s.inform(tr('このブラウザでは全画面表示を利用できません', '当前浏览器不支持全屏显示'))
     }
   }
   return (
@@ -37,14 +38,14 @@ export function Header({ s }: { s: Pendant }) {
         <i />
         {s.statusText}
       </div>
-      <nav className="utilities" aria-label="シミュレーター">
+      <nav className="utilities" aria-label={tr('シミュレーター', '模拟器')}>
         <label className="speed">
           <Gauge />
           <b>{s.speed}×</b>
           <ChevronDown size={14} />
           <select
-            title="シミュレーション速度"
-            aria-label="シミュレーション速度"
+            title={tr('シミュレーション速度', '仿真速度')}
+            aria-label={tr('シミュレーション速度', '仿真速度')}
             value={s.speed}
             onChange={(e) => {
               s.speed = Number(e.target.value)
@@ -61,26 +62,34 @@ export function Header({ s }: { s: Pendant }) {
         </label>
         <button
           className="audio icon-btn"
-          title={s.sound ? '消音' : '音を有効にする'}
-          aria-label="サウンド"
+          title={s.sound ? tr('消音', '静音') : tr('音を有効にする', '开启声音')}
+          aria-label={tr('サウンド', '声音')}
           aria-pressed={s.sound}
           onClick={() => s.toggleSetting(3)}
         >
           {s.sound ? <Volume2 /> : <VolumeX />}
         </button>
-        <button className="icon-btn" aria-label="設定" title="設定" onClick={() => s.open('settings')}>
+        <button className="icon-btn" aria-label={tr('設定', '设置')} title={tr('設定', '设置')} onClick={() => s.open('settings')}>
           <Settings2 />
         </button>
         <span className="separator" />
-        <button className="help" aria-label="操作ガイド" onClick={() => s.open('help')}>
+        <div className="lang-switch" role="group" aria-label={tr('表示言語', '显示语言')}>
+          <button aria-pressed={getLocale() === 'ja'} onClick={() => setLocale('ja')}>
+            日本語
+          </button>
+          <button aria-pressed={getLocale() === 'zh-CN'} onClick={() => setLocale('zh-CN')}>
+            中文
+          </button>
+        </div>
+        <button className="help" aria-label={tr('操作ガイド', '操作指南')} onClick={() => s.open('help')}>
           <CircleHelp />
-          <span>操作ガイド</span>
+          <span>{tr('操作ガイド', '操作指南')}</span>
         </button>
         {document.fullscreenEnabled && (
           <button
             className="full-btn icon-btn"
-            title="全画面表示"
-            aria-label="全画面表示"
+            title={tr('全画面表示', '全屏显示')}
+            aria-label={tr('全画面表示', '全屏显示')}
             onClick={fullscreen}
           >
             {full ? <Minimize /> : <Maximize />}

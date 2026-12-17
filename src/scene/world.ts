@@ -11,6 +11,7 @@ import { VF2, TOOLS, clamp, type Point } from '../cnc/machine'
 import type { MachineState } from './monitor'
 import type { View } from '../cnc/types'
 import type { Plan } from '../cnc/planner'
+import { tr } from '../i18n'
 
 export function createWorld(
   host: HTMLDivElement,
@@ -34,7 +35,7 @@ export function createWorld(
   renderer.toneMapping = T.NeutralToneMapping
   renderer.toneMappingExposure = 1.03
   const canvas = renderer.domElement
-  canvas.setAttribute('aria-label', 'VF-2 3D ビュー')
+  canvas.setAttribute('aria-label', tr('VF-2 3D ビュー', 'VF-2 3D 视图'))
   host.prepend(canvas)
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(30, 1, 2, 29000)

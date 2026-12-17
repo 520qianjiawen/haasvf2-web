@@ -4,6 +4,7 @@ import { MAX_CHARS, planProgram, type Plan } from '../cnc/planner'
 import type { NCProgram } from '../cnc/programs'
 import type { Dialog, Display, Mode, View } from '../cnc/types'
 import { modes, shifted } from './keys'
+import { tr } from '../i18n'
 
 const storageKey = 'vf2-programs-v1'
 export const offsetFields = ['length', 'wear', 'diameter', 'diaWear'] as const
@@ -95,7 +96,7 @@ export class Pendant extends Controller {
     try {
       localStorage.setItem(storageKey, JSON.stringify(this.library.slice(this.samples.length)))
     } catch {
-      this.inform('ブラウザに保存できないため、このセッションのみ有効です')
+      this.inform(tr('ブラウザに保存できないため、このセッションのみ有効です', '无法保存到浏览器，仅在当前会话有效'))
     }
   }
   setView(view: View) {
@@ -135,7 +136,7 @@ export class Pendant extends Controller {
     this.releaseAxis()
   }
   get locked() {
-    if (this.active) return !this.inform('運転終了後または RESET 後に操作してください')
+    if (this.active) return !this.inform(tr('運転終了後または RESET 後に操作してください', '请在运行结束或按 RESET 后操作'))
     return false
   }
   setMode(mode: Mode) {
@@ -183,7 +184,7 @@ export class Pendant extends Controller {
       this.close()
       return
     }
-    if (this.listIndex < this.samples.length) return this.inform('サンプルは削除できません')
+    if (this.listIndex < this.samples.length) return this.inform(tr('サンプルは削除できません', '示例程序不可删除'))
     this.library.splice(this.listIndex, 1)
     this.persist()
     this.select(this.index === this.listIndex ? 0 : this.index > this.listIndex ? this.index - 1 : this.index)
@@ -192,7 +193,7 @@ export class Pendant extends Controller {
     this.cancelJog()
     this.input = ''
     if (display === 'graphics' && this.active && !this.isGraphics)
-      return this.inform('運転中はグラフィックモードに入れません')
+      return this.inform(tr('運転中はグラフィックモードに入れません', '运行中无法进入图形预览模式'))
     if (this.display === display) {
       if (display === 'offset') this.switchOffset(this.offsetTab === 'work' ? 'tool' : 'work')
       if (display === 'position') this.posTab = (this.posTab + 1) % 4
@@ -218,13 +219,13 @@ export class Pendant extends Controller {
   putOffset(value: number) {
     if (this.locked) return
     if (!Number.isFinite(value) || Math.abs(value) > 9999)
-      return this.inform('有効な補正値を入力してください')
+      return this.inform(tr('有効な補正値を入力してください', '请输入有效的偏置值'))
     if (this.status === 'complete') this.reset()
     if (this.offsetTab === 'work') this.offsets.work[this.row][AXES[this.column]] = value
     else {
       const field: keyof ToolOffset = offsetFields[this.column]
       if ((field === 'length' || field === 'diameter') && value < 0)
-        return this.inform('長さと径は 0 以上で入力してください')
+        return this.inform(tr('長さと径は 0 以上で入力してください', '长度与直径须大于或等于 0'))
       this.offsets.tools[this.row][field] = value
     }
     this.input = ''
@@ -242,9 +243,9 @@ export class Pendant extends Controller {
       }
       const a = AXES[this.column]
       this.putOffset(this.machine[a] - (a === 'z' ? toolLength(this.offsets, this.modal.h) : 0))
-      this.inform('G' + (54 + this.row) + ' ' + a.toUpperCase() + ' 原点を登録しました')
+      this.inform('G' + (54 + this.row) + ' ' + a.toUpperCase() + tr(' 原点を登録しました', ' 原点已设置'))
     } else {
-      if (!this.modal.tool) return this.inform('工具がありません')
+      if (!this.modal.tool) return this.inform(tr('工具がありません', '当前没有刀具'))
       if (!inTable || this.offsetTab !== 'tool') this.switchOffset('tool')
       this.column = 0
       this.putOffset(this.machine.z - this.offsets.work[this.modal.wcs - 54].z)
@@ -280,16 +281,16 @@ export class Pendant extends Controller {
   }
   private edit(action: string) {
     if (this.locked || (this.mode !== 'EDIT' && this.mode !== 'MDI'))
-      return this.inform('EDIT または MDI を選択してください')
+      return this.inform(tr('EDIT または MDI を選択してください', '请选择 EDIT 或 MDI'))
     const lines = this.lines
     if (action === 'UNDO') {
       const prev = this.undoStack.pop()
-      if (!prev) return this.inform('これ以上戻せません')
+      if (!prev) return this.inform(tr('これ以上戻せません', '无法继续撤销'))
       if (this.mode === 'MDI') this.mdi = prev.text
       else this.current.text = prev.text
       this.cursor = prev.cursor
     } else {
-      if (!this.input && action !== 'DELETE') return this.inform('入力行にコードを入力してください')
+      if (!this.input && action !== 'DELETE') return this.inform(tr('入力行にコードを入力してください', '请先在输入栏输入代码'))
       this.undoStack.push({ text: this.source, cursor: this.cursor })
       if (this.undoStack.length > 40) this.undoStack.shift()
       if (action === 'DELETE') lines.splice(this.cursor, 1)
@@ -305,7 +306,7 @@ export class Pendant extends Controller {
   }
   confirm() {
     if (this.display === 'offset') {
-      if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(this.input.trim())) return this.inform('数値を入力してください')
+      if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(this.input.trim())) return this.inform(tr('数値を入力してください', '请输入数值'))
       return this.putOffset(Number(this.input))
     }
     if (this.display === 'setting') return this.toggleSetting(this.settingIndex)
@@ -342,7 +343,7 @@ export class Pendant extends Controller {
     this.setMode('MEM')
     this.setView('machine')
     this.close()
-    this.inform('機械とワークを初期状態に戻しました')
+    this.inform(tr('機械とワークを初期状態に戻しました', '已将机床与工件恢复为初始状态'))
   }
   press(key: string) {
     this.notice = ''
@@ -383,10 +384,10 @@ export class Pendant extends Controller {
       return
     }
     if (this.viseOpen && ['TOOL RELEASE', 'JOG LOCK', 'CHIP FWD', 'CHIP REV'].includes(key))
-      return this.inform('「段取り」でバイスを閉じてください')
+      return this.inform(tr('「段取り」でバイスを閉じてください', '请在「装夹」中关闭台虎钳'))
     if (key === 'TOOL RELEASE') {
       if (this.active || this.rpm || !this.ok || !['MDI', 'JOG', 'ZERO'].includes(this.mode))
-        return this.inform('MDI / JOG / ZERO で主軸を停止してください')
+        return this.inform(tr('MDI / JOG / ZERO で主軸を停止してください', '请在 MDI / JOG / ZERO 模式下停止主轴'))
       if (this.modal.tool) return this.open('release')
       return this.changeTool(this.modal.selected)
     }
@@ -396,7 +397,7 @@ export class Pendant extends Controller {
       return this.setMode((['EDIT', 'MEM', 'MDI', 'JOG', 'ZERO', 'LIST'] as Mode[])[modeIndex])
     if (['INSERT', 'ALTER', 'DELETE', 'UNDO'].includes(key)) return this.edit(key)
     if (key === 'BLOCK DELETE' && this.active)
-      return this.inform('ブロック削除は運転開始前に設定してください')
+      return this.inform(tr('ブロック削除は運転開始前に設定してください', '请在运行开始前设置程序段跳过'))
     if (key === 'SINGLE BLOCK') this.singleBlock = !this.singleBlock
     else if (key === 'OPTION STOP') this.optionalStop = !this.optionalStop
     else if (key === 'BLOCK DELETE') this.blockDelete = !this.blockDelete
@@ -405,11 +406,11 @@ export class Pendant extends Controller {
       const next = key === 'HANDLE FEED' ? 'feed' : key === 'HANDLE SPINDLE' ? 'spindle' : 'scroll'
       this.handle = this.handle === next ? 'axis' : next
     } else if (modes[3].includes(key)) {
-      if (this.mode !== 'JOG') return this.inform('HANDLE JOG を選択してください')
+      if (this.mode !== 'JOG') return this.inform(tr('HANDLE JOG を選択してください', '请选择 HANDLE JOG'))
       this.step = modes[3].indexOf(key) - 1
       this.handle = 'axis'
     } else if (key === 'ALL' || key === 'HOME G28' || key === 'SINGLE') {
-      if (this.mode !== 'ZERO' && key !== 'HOME G28') return this.inform('ZERO RETURN を選択してください')
+      if (this.mode !== 'ZERO' && key !== 'HOME G28') return this.inform(tr('ZERO RETURN を選択してください', '请选择 ZERO RETURN'))
       const axis =
         key === 'SINGLE' || (key === 'HOME G28' && /^[XYZ]$/i.test(this.input)) ? this.axis : undefined
       this.input = ''
@@ -424,7 +425,7 @@ export class Pendant extends Controller {
     else if (key === 'ERASE PROGRAM') {
       if (this.locked) return
       if (this.mode !== 'MDI' && (this.display !== 'list' || this.listIndex < this.samples.length))
-        return this.inform('MDI または一覧で保存したプログラムを選択してください')
+        return this.inform(tr('MDI または一覧で保存したプログラムを選択してください', '请选择 MDI 或列表中已保存的程序'))
       return this.open('erase')
     } else if (key === 'SHIFT') this.shift = !this.shift
     else if (key === 'CANCEL') {
@@ -440,11 +441,11 @@ export class Pendant extends Controller {
         key === 'LEFT' || key === 'RIGHT',
       )
     } else if (key.startsWith('CHIP')) {
-      if (!this.ok || this.doorOpen) return this.inform('ドアと機械状態を確認してください')
+      if (!this.ok || this.doorOpen) return this.inform(tr('ドアと機械状態を確認してください', '请检查防护门与机床状态'))
       this.auger = key === 'CHIP FWD' ? 1 : key === 'CHIP REV' ? -1 : 0
     } else if (key === 'JOG LOCK') {
       if (this.mode !== 'JOG' || !this.ok || this.doorOpen)
-        return this.inform('ドアを閉じて HANDLE JOG を選択してください')
+        return this.inform(tr('ドアを閉じて HANDLE JOG を選択してください', '请关闭防护门并选择 HANDLE JOG'))
       this.jogLock = !this.jogLock
       if (!this.jogLock) this.releaseAxis()
     } else if (/^[+-][XYZ]$/.test(key)) {
@@ -464,7 +465,7 @@ export class Pendant extends Controller {
       else if (key.includes('SPINDLE'))
         this.spindleOverride = pct === 100 ? 100 : clamp(this.spindleOverride + pct, 1, 150)
       else this.feedOverride = pct === 100 ? 100 : clamp(this.feedOverride + pct, 1, 200)
-    } else return this.inform('この3軸モデルでは未装備です')
+    } else return this.inform(tr('この3軸モデルでは未装備です', '当前三轴机型未配备此功能'))
     this.changed()
   }
   keyActive(key: string) {

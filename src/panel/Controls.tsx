@@ -15,6 +15,7 @@ import {
 import { type Pendant } from './pendant'
 import { type Axis, pad } from '../cnc/machine'
 import { Screen } from './Screen'
+import { getLocale, tr } from '../i18n'
 import './controls.css'
 
 type Props = { s: Pendant }
@@ -52,10 +53,10 @@ function Wheel({ s }: Props) {
         <path d="M12 42Q78 -27 148 42" fill="none" stroke="currentColor" strokeWidth="1.25" />
         <path d="M10 44 19 29 25 35ZM150 44 142 29 135 35Z" />
       </svg>
-      <button className="dial-step" aria-label="ジョグ −1目盛" onClick={() => s.rotate(-1)}>
+      <button className="dial-step" aria-label={tr('ジョグ −1目盛', '手轮 −1 格')} onClick={() => s.rotate(-1)}>
         −
       </button>
-      <button className="dial-step plus" aria-label="ジョグ +1目盛" onClick={() => s.rotate(1)}>
+      <button className="dial-step plus" aria-label={tr('ジョグ +1目盛', '手轮 +1 格')} onClick={() => s.rotate(1)}>
         +
       </button>
       <div
@@ -63,11 +64,11 @@ function Wheel({ s }: Props) {
         ref={jog}
         role="slider"
         tabIndex={0}
-        aria-label="ジョグハンドル"
+        aria-label={tr('ジョグハンドル', '电子手轮')}
         aria-valuemin={0}
         aria-valuemax={99}
         aria-valuenow={((s.wheel % 100) + 100) % 100}
-        title="ドラッグ・ホイールで回転"
+        title={tr('ドラッグ・ホイールで回転', '拖动或滚轮旋转')}
         onKeyDown={(e) => {
           if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
             e.preventDefault()
@@ -188,11 +189,13 @@ const Key = memo(function Key({
   name,
   active,
   kind,
+  locale: _locale,
 }: {
   s: Pendant
   name: string
   active: boolean
   kind: string
+  locale: string
 }) {
   if (!name) return <span className="key-label">{kind === 'cursor' ? 'CURSOR' : 'SPINDLE'}</span>
   const axis = /^[+-][XYZ]$/.test(name)
@@ -248,7 +251,7 @@ function Keys({ s, kind, keys }: { s: Pendant; kind: string; keys: string[] }) {
   return (
     <div className={'key-group ' + kind}>
       {keys.map((name) => (
-        <Key key={name} name={name} s={s} active={s.keyActive(name)} kind={kind} />
+        <Key key={name} name={name} s={s} active={s.keyActive(name)} kind={kind} locale={getLocale()} />
       ))}
     </div>
   )
@@ -272,7 +275,7 @@ const screws = [
 
 export function Controls({ s }: Props) {
   return (
-    <div className="case" aria-label="Haas NGC 操作盤">
+    <div className="case" aria-label={tr('Haas NGC 操作盤', 'Haas NGC 操作面板')}>
       <div className="metal-face">
         {screws.map(([x, y], i) => (
           <i
@@ -302,13 +305,13 @@ export function Controls({ s }: Props) {
   )
 }
 
-const sections = [
-  { name: 'モード', groups: ['modes'] },
-  { name: '表示', groups: ['display-keys', 'cursor'] },
-  { name: 'ジョグ', groups: ['jogs'] },
-  { name: '文字', groups: ['letters'] },
-  { name: '数字', groups: ['numbers'] },
-  { name: '機能', groups: ['functions', 'overrides'] },
+const getSections = () => [
+  { name: tr('モード', '模式'), groups: ['modes'] },
+  { name: tr('表示', '显示'), groups: ['display-keys', 'cursor'] },
+  { name: tr('ジョグ', '点动'), groups: ['jogs'] },
+  { name: tr('文字', '字母'), groups: ['letters'] },
+  { name: tr('数字', '数字'), groups: ['numbers'] },
+  { name: tr('機能', '功能'), groups: ['functions', 'overrides'] },
 ]
 const layouts: Record<string, string[]> = {
   modes: modes.flat(),
@@ -322,6 +325,7 @@ const layouts: Record<string, string[]> = {
 }
 export function KeypadView({ s }: Props) {
   const [tab, setTab] = useState(0)
+  const sections = getSections()
   const section = sections[tab]
   return (
     <div className="large-panel">
@@ -359,7 +363,11 @@ export function KeypadView({ s }: Props) {
       <div className="large-actions">
         {['RESET', 'CYCLE START', 'FEED HOLD', 'EMERGENCY STOP'].map((key) => (
           <button key={key} onClick={() => s.press(key)}>
-            {key === 'EMERGENCY STOP' ? (s.emergency ? '停止解除' : '非常停止') : key}
+            {key === 'EMERGENCY STOP'
+              ? s.emergency
+                ? tr('停止解除', '解除急停')
+                : tr('非常停止', '急停')
+              : key}
           </button>
         ))}
       </div>

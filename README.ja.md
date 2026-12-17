@@ -1,6 +1,6 @@
 # VF-2 Simulator
 
-[English](README.md) · **日本語**
+[English](README.md) · **日本語** · [简体中文](README.zh-CN.md)
 
 **[ブラウザでシミュレーターを開く](https://haasvf2-web.vercel.app/)**　·　[操作ガイド](docs/operation.md)
 

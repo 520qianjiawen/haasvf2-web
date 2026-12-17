@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Check, CircleAlert, Crosshair, LockKeyhole, LockKeyholeOpen, RotateCcw } from 'lucide-react'
-import { DEFAULT_BLANK, MATERIALS, fmt, stockOrigin, subtract, type Blank } from '../cnc/machine'
-import { DIMENSIONS, blankError } from '../cnc/stock'
+import { DEFAULT_BLANK, MATERIALS, fmt, materialLabel, stockOrigin, subtract, type Blank } from '../cnc/machine'
+import { DIMENSIONS, blankError, dimensionLabel } from '../cnc/stock'
+import { tr } from '../i18n'
 import type { Pendant } from '../panel/pendant'
 import { finishes } from '../scene/materials'
 import './setup.css'
@@ -57,7 +58,7 @@ function Drawing({ blank }: { blank: Blank }) {
       className="blank-drawing"
       viewBox="0 0 302 206"
       role="img"
-      aria-label={'交換後の寸法図　' + dimensions(blank)}
+      aria-label={tr('交換後の寸法図　', '更换后尺寸图　') + dimensions(blank)}
     >
       <defs>
         <linearGradient id="blank-light" x1="0" x2="1" y1="0" y2="0.7">
@@ -108,22 +109,25 @@ export function Setup({ s }: { s: Pendant }) {
     s.setView(
       s.view === 'top' || Math.abs(s.physical.x) > 120 || Math.abs(s.physical.y) > 100 ? 'top' : 'tool',
     )
-    s.inform(MATERIALS[material] + '　' + dimensions(next) + ' を固定しました')
+    s.inform(materialLabel(material) + '　' + dimensions(next) + tr(' を固定しました', ' 已夹紧'))
   }
   return (
     <>
       <div className="mounted">
         <div>
           <div className="mounted-title">
-            <b>現在のワーク</b>
+            <b>{tr('現在のワーク', '当前工件')}</b>
             <span className={'vise-status' + (s.viseOpen ? ' open' : '')}>
-              {s.viseOpen ? '開放中' : '固定中'}
+              {s.viseOpen ? tr('開放中', '已打开') : tr('固定中', '已夹紧')}
             </span>
           </div>
           <strong>
-            {MATERIALS[mounted.material]}　{dimensions(mounted)}
+            {materialLabel(mounted.material)}　{dimensions(mounted)}
           </strong>
-          <span className="removed-volume">除去体積　{fmt(s.stock.removed / 1000, 2)} cm³</span>
+          <span className="removed-volume">
+            {tr('除去体積　', '已切除体积　')}
+            {fmt(s.stock.removed / 1000, 2)} cm³
+          </span>
         </div>
         <button
           className={s.viseOpen ? 'secondary' : 'primary'}
@@ -131,25 +135,31 @@ export function Setup({ s }: { s: Pendant }) {
           onClick={() => s.toggleVise()}
         >
           {s.viseOpen ? <LockKeyhole /> : <LockKeyholeOpen />}
-          {s.viseOpen ? 'バイスを閉じる' : 'バイスを開く'}
+          {s.viseOpen ? tr('バイスを閉じる', '关闭台虎钳') : tr('バイスを開く', '打开台虎钳')}
         </button>
       </div>
       <div className="setup-editor">
         <div className="blank-heading">
-          <b>交換するワーク</b>
+          <b>{tr('交換するワーク', '更换工件')}</b>
           <button
             onClick={() => {
               setDraft(fields(DEFAULT_BLANK))
               setMaterial(DEFAULT_BLANK.material)
             }}
           >
-            <RotateCcw size={14} /> 標準素材に戻す
+            <RotateCcw size={14} /> {tr('標準素材に戻す', '恢复默认毛坯')}
           </button>
         </div>
         <div className="blank-options">
-          {valid ? <Drawing blank={next} /> : <div className="blank-placeholder">寸法を確認してください</div>}
+          {valid ? (
+            <Drawing blank={next} />
+          ) : (
+            <div className="blank-placeholder">{tr('寸法を確認してください', '请检查尺寸')}</div>
+          )}
           <div className="blank-fields">
-            {DIMENSIONS.map(({ key, axis, label, min, max }) => (
+            {DIMENSIONS.map(({ key, axis, min, max }) => {
+              const label = dimensionLabel(key)
+              return (
               <label key={key}>
                 <span>
                   <b className={axis.toLowerCase()}>{axis}</b>
@@ -168,15 +178,16 @@ export function Setup({ s }: { s: Pendant }) {
                 />
                 <span>mm</span>
                 <small>
-                  {min}〜{max}
+                  {min}–{max}
                 </small>
               </label>
-            ))}
-            <div className="materials" role="group" aria-label="材質">
+              )
+            })}
+            <div className="materials" role="group" aria-label={tr('材質', '材质')}>
               {(Object.keys(MATERIALS) as Blank['material'][]).map((id) => (
                 <button key={id} aria-pressed={id === material} onClick={() => setMaterial(id)}>
                   <i style={{ backgroundColor: color(id) }} />
-                  {MATERIALS[id]}
+                  {materialLabel(id)}
                 </button>
               ))}
             </div>
@@ -185,7 +196,9 @@ export function Setup({ s }: { s: Pendant }) {
         <div className="stock-center">
           <div>
             <Crosshair size={15} />
-            上面中心（G{s.modal.wcs} 基準）
+            {tr('上面中心（G', '顶面中心（G')}
+            {s.modal.wcs}
+            {tr(' 基準）', ' 基准）')}
             <code>
               {valid
                 ? 'X ' +
@@ -199,7 +212,7 @@ export function Setup({ s }: { s: Pendant }) {
                 : '—'}
             </code>
           </div>
-          <p>原点と工具補正は保持されます。変更は操作盤の OFFSET で行います。</p>
+          <p>{tr('原点と工具補正は保持されます。変更は操作盤の OFFSET で行います。', '原点与刀具偏置会保留，如需修改请在操作面板的 OFFSET 中调整。')}</p>
         </div>
       </div>
       <div className="setup-footer">
@@ -210,19 +223,21 @@ export function Setup({ s }: { s: Pendant }) {
               {blocked}
             </>
           ) : s.viseOpen ? (
-            '今のワークを使う場合は「バイスを閉じる」を押します。'
+            tr('今のワークを使う場合は「バイスを閉じる」を押します。', '如需保留当前工件，请点击「关闭台虎钳」。')
           ) : (
-            'バイスを開くと交換できます。'
+            tr('バイスを開くと交換できます。', '打开台虎钳后即可更换工件。')
           )}
-          {s.stock.removed > 0 && <strong>交換すると切削結果は消去されます。</strong>}
+          {s.stock.removed > 0 && (
+            <strong>{tr('交換すると切削結果は消去されます。', '更换后当前切削结果将被清除。')}</strong>
+          )}
         </div>
         <div className="dialog-actions">
           <button className="secondary" onClick={() => s.close()}>
-            {s.viseOpen ? '3D画面に戻る' : 'キャンセル'}
+            {s.viseOpen ? tr('3D画面に戻る', '返回 3D 视图') : tr('キャンセル', '取消')}
           </button>
           <button className="primary" disabled={!s.viseOpen || !!blocked} onClick={exchange}>
             <Check />
-            交換して固定
+            {tr('交換して固定', '更换并夹紧')}
           </button>
         </div>
       </div>
