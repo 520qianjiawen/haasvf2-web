@@ -3,18 +3,27 @@ export type Locale = 'ja' | 'zh-CN'
 const LOCALE_KEY = 'vf2-locale'
 const listeners = new Set<() => void>()
 
+function normalizeLocale(value: unknown): Locale | null {
+  if (value === 'zh-CN' || value === 'zh') return 'zh-CN'
+  if (value === 'ja') return 'ja'
+  return null
+}
+
+function getEnvDefaultLocale(): Locale | null {
+  return normalizeLocale(import.meta.env?.VITE_DEFAULT_LOCALE)
+}
+
 function detectInitialLocale(): Locale {
   if (typeof window === 'undefined') return 'ja'
   try {
-    const param = new URLSearchParams(window.location.search).get('lang')
-    if (param === 'zh-CN' || param === 'zh') return 'zh-CN'
-    if (param === 'ja') return 'ja'
-    const saved = window.localStorage.getItem(LOCALE_KEY)
-    if (saved === 'zh-CN' || saved === 'ja') return saved
+    const param = normalizeLocale(new URLSearchParams(window.location.search).get('lang'))
+    if (param) return param
+    const saved = normalizeLocale(window.localStorage.getItem(LOCALE_KEY))
+    if (saved) return saved
   } catch {
     /* ignore storage access errors */
   }
-  return 'ja'
+  return getEnvDefaultLocale() ?? 'ja'
 }
 
 let currentLocale: Locale = detectInitialLocale()

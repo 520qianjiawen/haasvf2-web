@@ -98,6 +98,8 @@ vercel deploy --prod --dry
 vercel deploy --prod
 ```
 
+如需部署后默认显示简体中文界面，请在 Vercel 项目环境变量中设置 `VITE_DEFAULT_LOCALE=zh-CN`（重新部署后生效）。语言优先级：`?lang=` URL 参数 > 浏览器 `localStorage`（`vf2-locale`）> `VITE_DEFAULT_LOCALE` > 默认 `ja`。
+
 ## 项目结构与参考资料
 
 控制器与机床模型相互分离，架构参考了[原始设计笔记](https://chatgpt.com/share/6b21fdee-a1dc-83e8-bd0a-c88eb78b26ff)。3D 模型、操作面板及显示界面均通过代码生成。
