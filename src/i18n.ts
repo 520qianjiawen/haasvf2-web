@@ -14,7 +14,7 @@ function getEnvDefaultLocale(): Locale | null {
 }
 
 function detectInitialLocale(): Locale {
-  if (typeof window === 'undefined') return 'ja'
+  if (typeof window === 'undefined') return 'zh-CN'
   try {
     const param = normalizeLocale(new URLSearchParams(window.location.search).get('lang'))
     if (param) return param
@@ -23,7 +23,7 @@ function detectInitialLocale(): Locale {
   } catch {
     /* ignore storage access errors */
   }
-  return getEnvDefaultLocale() ?? 'ja'
+  return getEnvDefaultLocale() ?? 'zh-CN'
 }
 
 let currentLocale: Locale = detectInitialLocale()
